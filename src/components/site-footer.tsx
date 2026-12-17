@@ -1,3 +1,5 @@
+import { ContactButton } from "./contact-button";
+
 export function SiteFooter() {
   const telegram = process.env.NEXT_PUBLIC_TELEGRAM_URL;
   const phone = process.env.NEXT_PUBLIC_SHOP_PHONE;
@@ -10,6 +12,9 @@ export function SiteFooter() {
         </div>
         <div>
           <p className="font-semibold text-ink">Bog&apos;lanish</p>
+          <div className="mt-3">
+            <ContactButton variant="header" label="Admin bilan bog'lanish" className="[&>span]:inline" />
+          </div>
           {phone && <p className="mt-2"><a href={`tel:${phone}`} className="hover:text-ink">{phone}</a></p>}
           {telegram && (
             <p className="mt-2">
@@ -18,8 +23,8 @@ export function SiteFooter() {
           )}
         </div>
         <div>
-          <p className="font-semibold text-ink">To&apos;lov</p>
-          <p className="mt-2">Naqd pul (qabul qilganda), Click yoki Payme orqali.</p>
+          <p className="font-semibold text-ink">Buyurtma</p>
+          <p className="mt-2">Telefonni tanlang va adminga Telegramda yozing. Narx, yetkazib berish va to&apos;lovni u bilan kelishasiz.</p>
         </div>
       </div>
     </footer>

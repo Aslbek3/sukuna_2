@@ -6,8 +6,8 @@ import { getProductBySlug, getRelatedProducts } from "@/lib/products";
 import { conditionLabels } from "@/lib/format";
 import { Gallery } from "@/components/gallery";
 import { Price } from "@/components/price";
-import { AddToCart } from "@/components/add-to-cart";
 import { ProductCard } from "@/components/product-card";
+import { ContactButton } from "@/components/contact-button";
 
 type Params = Promise<{ slug: string }>;
 
@@ -37,7 +37,6 @@ async function ProductDetails({ params }: { params: Params }) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
   const related = await getRelatedProducts(product.brand, product.id);
-  const telegram = process.env.NEXT_PUBLIC_TELEGRAM_URL;
 
   const specs: [string, string | null][] = [
     ["Brend", product.brand],
@@ -78,25 +77,18 @@ async function ProductDetails({ params }: { params: Params }) {
           </p>
 
           <div className="mt-6">
-            <AddToCart
-              product={{
-                id: product.id,
-                slug: product.slug,
-                name: product.name,
-                price: product.price,
-                image: product.images[0],
-                stock: product.stock,
-              }}
-            />
-          </div>
-          {telegram && (
-            <p className="mt-4 text-sm text-ink-soft">
-              Savolingiz bormi?{" "}
-              <a href={telegram} target="_blank" rel="noreferrer" className="font-semibold text-cobalt underline">
-                Telegramda yozing
-              </a>
+            <Suspense fallback={<div className="h-14 animate-pulse rounded-2xl bg-porcelain" />}>
+              <ContactButton
+                variant="solid"
+                className="w-full"
+                label="Admin bilan bog'lanish"
+                message={`Salom! ${product.name}${product.storage ? ` ${product.storage}` : ""}${product.color ? `, ${product.color}` : ""} haqida so'ramoqchi edim.`}
+              />
+            </Suspense>
+            <p className="mt-3 text-sm text-ink-soft">
+              Tugmani bossangiz, adminga Telegramda yozasiz. Buyurtma va to&apos;lov shu yerda kelishiladi.
             </p>
-          )}
+          </div>
 
           <dl className="mt-8 divide-y divide-line border-y border-line">
             {specs

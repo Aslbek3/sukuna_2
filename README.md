@@ -34,8 +34,9 @@ Admin panel: `/admin` (seed'dagi `ADMIN_PHONE` / `ADMIN_PASSWORD` bilan kiring).
 - **Click**: Prepare va Complete URL `https://<sayt>/api/payments/click`. `CLICK_MERCHANT_ID`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY` bering.
 - Kalitlar bo'sh bo'lsa, usul checkout'da ko'rinmaydi va faqat naqd to'lov ishlaydi.
 
-## Login
+## Kirish va admin panel
 
-Parol (telefon yoki email), Google (`AUTH_GOOGLE_*` berilsa) va SMS-kod (Eskiz kalitlari berilsa; lokal rejimda kod server konsoliga chiqadi).
+Admin Telegram username'i admin panelda (Sozlamalar) kiritiladi. Saytda oddiy foydalanuvchi hisobi yo'q: xaridorlar ro'yxatdan o'tmasdan buyurtma beradi va "Admin bilan bog'lanish" tugmasi orqali Telegram lichkaga yozadi.
+Admin paneli saytda hech qayerda ko'rinmaydi. Faqat `/admin/login` manzilidan parol bilan kiriladi (5 marta xato bo'lsa 15 daqiqa bloklanadi). Kirmagan odamga `/admin` 404 ko'rsatadi.
 
 Rasmlar bazada saqlanadi (admin paneldan yuklanadi, brauzerda 1600 px gacha kichraytiriladi).

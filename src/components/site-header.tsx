@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Logo } from "./logo";
-import { CartButton } from "./cart-button";
-import { UserMenu } from "./user-menu";
+import { AdminLink } from "./admin-link";
+import { ContactButton } from "./contact-button";
 import { SearchBox } from "./search-box";
 
 export function SiteHeader() {
@@ -16,10 +16,12 @@ export function SiteHeader() {
           </Suspense>
         </div>
         <nav className="ml-auto flex items-center gap-2">
-          <Suspense fallback={<span className="h-10 w-20" />}>
-            <UserMenu />
+          <Suspense fallback={null}>
+            <AdminLink />
           </Suspense>
-          <CartButton />
+          <Suspense fallback={null}>
+            <ContactButton variant="header" label="Admin bilan bog'lanish" />
+          </Suspense>
         </nav>
       </div>
     </header>

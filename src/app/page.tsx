@@ -34,8 +34,7 @@ async function Hero() {
             Telegramda ko&apos;rgan telefoningiz shu yerda
           </h1>
           <p className="mt-5 max-w-md text-base text-white/80 sm:text-lg">
-            Narxi, xotirasi, rangi va holati bir sahifada. Tanlang, buyurtma bering, biz qo&apos;ng&apos;iroq qilib
-            tasdiqlaymiz.
+            Narxi, xotirasi, rangi va holati bir sahifada. Telefonni tanlang va adminga Telegramda yozing.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#katalog" className="rounded-2xl bg-white px-6 py-3.5 font-semibold text-cobalt-deep hover:bg-saffron hover:text-ink">

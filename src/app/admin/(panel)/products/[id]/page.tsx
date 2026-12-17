@@ -22,7 +22,7 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
       <form action={deleteProduct} className="mt-10 border-t border-line pt-6">
         <input type="hidden" name="id" value={product.id} />
         <button className="text-sm font-semibold text-danger underline">Telefonni o&apos;chirish</button>
-        <p className="mt-1 text-xs text-ink-soft">Buyurtmalarda bor telefon o&apos;chirilmaydi, faqat saytdan yashiriladi.</p>
+        <p className="mt-1 text-xs text-ink-soft">Vaqtincha yashirish uchun &quot;Saytda ko&apos;rsatish&quot; belgisini olib tashlang.</p>
       </form>
     </div>
   );

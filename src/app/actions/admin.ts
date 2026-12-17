@@ -82,53 +82,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 export async function deleteProduct(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id"));
-  const used = await db.orderItem.count({ where: { productId: id } });
-  if (used > 0) {
-    // Buyurtmalarda bor telefon o'chirilmaydi, faqat saytdan yashiriladi
-    await db.product.update({ where: { id }, data: { active: false } });
-  } else {
-    await db.product.delete({ where: { id } });
-  }
+  await db.product.delete({ where: { id } });
   updateTag("products");
   redirect("/admin/products");
-}
-
-const orderUpdate = z.object({
-  id: z.string(),
-  status: z.enum(["NEW", "CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"]),
-  paymentStatus: z.enum(["PENDING", "PAID", "CANCELLED"]),
-});
-
-export async function updateOrder(formData: FormData) {
-  await requireAdmin();
-  const data = orderUpdate.parse({
-    id: formData.get("id"),
-    status: formData.get("status"),
-    paymentStatus: formData.get("paymentStatus"),
-  });
-  await db.$transaction(async (tx) => {
-    const order = await tx.order.findUniqueOrThrow({ where: { id: data.id }, include: { items: true } });
-    // Bekor qilinganda telefonlar omborga qaytariladi, qayta tiklanganda yana ayriladi
-    const wasCancelled = order.status === "CANCELLED";
-    const nowCancelled = data.status === "CANCELLED";
-    if (wasCancelled !== nowCancelled) {
-      for (const item of order.items) {
-        if (!item.productId) continue;
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: nowCancelled ? { increment: item.quantity } : { decrement: item.quantity } },
-        });
-      }
-    }
-    await tx.order.update({
-      where: { id: data.id },
-      data: {
-        status: data.status,
-        paymentStatus: data.paymentStatus,
-        paidAt: data.paymentStatus === "PAID" ? (order.paidAt ?? new Date()) : null,
-      },
-    });
-  });
-  updateTag("products");
-  redirect(`/admin/orders/${data.id}`);
 }

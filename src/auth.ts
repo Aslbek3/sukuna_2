@@ -1,13 +1,8 @@
 import NextAuth, { CredentialsSignin, type DefaultSession } from "next-auth";
-import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
-import { verifyPhoneCode } from "@/lib/phone-code";
-import { phoneLoginAvailable } from "@/lib/sms";
 
 declare module "next-auth" {
   interface Session {
@@ -21,61 +16,49 @@ declare module "next-auth" {
 class InvalidLogin extends CredentialsSignin {
   code = "invalid_login";
 }
-
-export const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
-
-const providers: Provider[] = [
-  Credentials({
-    id: "password",
-    name: "Parol",
-    credentials: { login: {}, password: {} },
-    async authorize(credentials) {
-      const login = String(credentials?.login ?? "").trim();
-      const password = String(credentials?.password ?? "");
-      if (!login || !password) throw new InvalidLogin();
-      const phone = normalizePhone(login);
-      const user = await db.user.findFirst({
-        where: phone ? { phone } : { email: login.toLowerCase() },
-      });
-      if (!user?.passwordHash) throw new InvalidLogin();
-      const ok = await bcrypt.compare(password, user.passwordHash);
-      if (!ok) throw new InvalidLogin();
-      return { id: user.id, name: user.name, email: user.email, image: user.image, role: user.role };
-    },
-  }),
-];
-
-if (phoneLoginAvailable()) {
-  providers.push(
-    Credentials({
-      id: "phone-code",
-      name: "SMS kod",
-      credentials: { phone: {}, code: {} },
-      async authorize(credentials) {
-        const phone = normalizePhone(String(credentials?.phone ?? ""));
-        const code = String(credentials?.code ?? "");
-        if (!phone || !code) throw new InvalidLogin();
-        if (!(await verifyPhoneCode(phone, code))) throw new InvalidLogin();
-        const user = await db.user.upsert({
-          where: { phone },
-          update: { phoneVerified: new Date() },
-          create: { phone, phoneVerified: new Date() },
-        });
-        return { id: user.id, name: user.name, email: user.email, image: user.image, role: user.role };
-      },
-    }),
-  );
+class TooManyAttempts extends CredentialsSignin {
+  code = "too_many_attempts";
 }
 
-if (googleEnabled) providers.push(Google);
+const MAX_FAILED = 5;
+const WINDOW_MS = 15 * 60 * 1000;
 
+// Saytda oddiy foydalanuvchi hisobi yo'q: faqat admin parol bilan kiradi.
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  adapter: PrismaAdapter(db as any),
-  session: { strategy: "jwt" },
-  pages: { signIn: "/login" },
+  session: { strategy: "jwt", maxAge: 7 * 24 * 3600 },
+  pages: { signIn: "/admin/login" },
   trustHost: true,
-  providers,
+  providers: [
+    Credentials({
+      id: "admin",
+      name: "Admin",
+      credentials: { login: {}, password: {} },
+      async authorize(credentials, request) {
+        const login = String(credentials?.login ?? "").trim();
+        const password = String(credentials?.password ?? "");
+        const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+        const key = `${ip}|${login.toLowerCase()}`;
+
+        const since = new Date(Date.now() - WINDOW_MS);
+        const failed = await db.loginAttempt.count({ where: { key, createdAt: { gt: since } } });
+        if (failed >= MAX_FAILED) throw new TooManyAttempts();
+
+        const phone = normalizePhone(login);
+        const user = login
+          ? await db.user.findFirst({ where: phone ? { phone } : { email: login.toLowerCase() } })
+          : null;
+        // Parol noto'g'ri bo'lsa ham, foydalanuvchi topilmasa ham bir xil vaqt va javob
+        const hash = user?.passwordHash ?? "$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidi";
+        const ok = (await bcrypt.compare(password, hash)) && user?.role === "ADMIN";
+        if (!ok || !user) {
+          await db.loginAttempt.create({ data: { key } });
+          throw new InvalidLogin();
+        }
+        await db.loginAttempt.deleteMany({ where: { key } });
+        return { id: user.id, name: user.name, email: user.email, role: user.role };
+      },
+    }),
+  ],
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
