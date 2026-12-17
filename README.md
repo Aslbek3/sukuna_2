@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Phone Bazaar
 
-## Getting Started
+Telefon do'koni sayti. Next.js 16 + TypeScript, Tailwind CSS, PostgreSQL + Prisma, Auth.js, Click/Payme.
 
-First, run the development server:
+## Lokal ishga tushirish
 
 ```bash
+cp .env.example .env        # qiymatlarni to'ldiring (kamida DATABASE_URL va AUTH_SECRET)
+npm install
+npx prisma migrate deploy   # bazani yaratadi
+npm run seed                # admin va namuna telefonlar
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Admin panel: `/admin` (seed'dagi `ADMIN_PHONE` / `ADMIN_PASSWORD` bilan kiring).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vercel + Neon/Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Neon yoki Supabase'da baza oching, ulanish manzilini `DATABASE_URL` ga qo'ying.
+2. Vercel'ga loyihani ulang va `.env.example` dagi o'zgaruvchilarni Environment Variables'ga kiriting.
+3. Build buyrug'i: `prisma migrate deploy && next build`.
+4. Birinchi marta `npm run seed` ni lokal kompyuterdan, ishlab chiqarish `DATABASE_URL` bilan ishga tushiring (`SEED_SAMPLE_PRODUCTS=false` bilan).
 
-## Learn More
+## To'lovlar
 
-To learn more about Next.js, take a look at the following resources:
+- **Payme**: kabinetda endpoint `https://<sayt>/api/payments/payme`. `PAYME_MERCHANT_ID` va `PAYME_KEY` bering.
+- **Click**: Prepare va Complete URL `https://<sayt>/api/payments/click`. `CLICK_MERCHANT_ID`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY` bering.
+- Kalitlar bo'sh bo'lsa, usul checkout'da ko'rinmaydi va faqat naqd to'lov ishlaydi.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Login
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Parol (telefon yoki email), Google (`AUTH_GOOGLE_*` berilsa) va SMS-kod (Eskiz kalitlari berilsa; lokal rejimda kod server konsoliga chiqadi).
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Rasmlar bazada saqlanadi (admin paneldan yuklanadi, brauzerda 1600 px gacha kichraytiriladi).
