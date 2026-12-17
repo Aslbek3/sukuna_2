@@ -2,7 +2,14 @@
 
 Telefon do'koni sayti. Next.js 16 + TypeScript, Tailwind CSS, PostgreSQL + Prisma, Auth.js, Click/Payme.
 
-## Lokal ishga tushirish
+## Eng oson: bitta buyruq (PostgreSQL o'rnatmasdan)
+
+```bash
+npm install
+npm run local     # o'z bazasini ishga tushiradi, namuna telefonlarni qo'yadi, saytni http://localhost:3000 da ochadi
+```
+
+## Lokal ishga tushirish (o'z PostgreSQL bilan)
 
 ```bash
 cp .env.example .env        # qiymatlarni to'ldiring (kamida DATABASE_URL va AUTH_SECRET)

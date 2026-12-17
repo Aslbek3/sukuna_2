@@ -1,11 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Unbounded } from "next/font/google";
+import localFont from "next/font/local";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
 
-const unbounded = Unbounded({ variable: "--font-unbounded", subsets: ["latin", "cyrillic"], weight: ["500", "700"] });
-const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"] });
+// Shriftlar loyiha ichida saqlanadi (Google Fonts'ga ulanish shart emas)
+const unbounded = localFont({
+  variable: "--font-unbounded",
+  display: "swap",
+  src: [
+    { path: "../fonts/unbounded-latin-wght-normal.woff2", weight: "200 900", style: "normal" },
+  ],
+});
+const manrope = localFont({
+  variable: "--font-manrope",
+  display: "swap",
+  src: [
+    { path: "../fonts/manrope-latin-wght-normal.woff2", weight: "200 800", style: "normal" },
+  ],
+});
 
 export const metadata: Metadata = {
   title: { default: "Phone Bazaar — telefonlar do'koni", template: "%s — Phone Bazaar" },
