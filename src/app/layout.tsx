@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Manrope, Unbounded } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,6 +10,13 @@ const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrill
 export const metadata: Metadata = {
   title: { default: "Phone Bazaar — telefonlar do'koni", template: "%s — Phone Bazaar" },
   description: "Yangi va ishlatilgan telefonlar. Narxlar, xususiyatlar va tezkor buyurtma.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#14298a",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

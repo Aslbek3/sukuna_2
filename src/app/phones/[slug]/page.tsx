@@ -54,9 +54,9 @@ async function ProductDetails({ params }: { params: Params }) {
   return (
     <>
       <nav className="text-sm text-ink-soft" aria-label="Yo'l">
-        <Link href="/" className="hover:text-ink">Bosh sahifa</Link>
+        <Link href="/" className="inline-block py-2 hover:text-ink">Bosh sahifa</Link>
         <span className="mx-2">/</span>
-        <Link href={`/?brand=${encodeURIComponent(product.brand)}#katalog`} className="hover:text-ink">{product.brand}</Link>
+        <Link href={`/?brand=${encodeURIComponent(product.brand)}#katalog`} className="inline-block py-2 hover:text-ink">{product.brand}</Link>
       </nav>
 
       <div className="mt-6 grid gap-10 md:grid-cols-2">

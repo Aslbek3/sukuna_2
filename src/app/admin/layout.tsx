@@ -14,7 +14,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="mx-auto max-w-6xl px-4 py-8">
       <nav className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 pb-3" aria-label="Admin bo'limlari">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-ink-soft hover:bg-porcelain hover:text-ink">
+          <Link key={l.href} href={l.href} className="flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-ink-soft hover:bg-porcelain hover:text-ink">
             {l.label}
           </Link>
         ))}

@@ -28,7 +28,7 @@ async function Hero() {
 
   return (
     <section className="tile-pattern text-white">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:py-16 md:grid-cols-[1.1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:py-16 lg:grid-cols-[1.1fr_1fr]">
         <div>
           <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl">
             Telegramda ko&apos;rgan telefoningiz shu yerda
@@ -57,15 +57,15 @@ async function Hero() {
         {featured && (
           <Link
             href={`/phones/${featured.slug}`}
-            className="group grid grid-cols-[120px_1fr] items-center gap-5 rounded-[2rem] bg-white p-5 text-ink sm:grid-cols-[160px_1fr]"
+            className="group grid min-w-0 grid-cols-[96px_1fr] items-center gap-4 rounded-[2rem] bg-white p-4 text-ink sm:grid-cols-[140px_1fr] sm:gap-5 sm:p-5"
           >
             <ProductImage src={featured.images[0]} alt={featured.name} className="aspect-[3/4] w-full rounded-2xl" />
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-turquoise">Haftaning taklifi</p>
               <p className="mt-1 text-lg font-semibold leading-snug group-hover:text-cobalt">{featured.name}</p>
               <p className="text-sm text-ink-soft">{[featured.storage, featured.color].filter(Boolean).join(", ")}</p>
               <div className="mt-3">
-                <Price value={featured.price} old={featured.oldPrice} size="lg" />
+                <Price value={featured.price} old={featured.oldPrice} size="sm" />
               </div>
             </div>
           </Link>
@@ -108,7 +108,7 @@ async function Catalog({ searchParams }: { searchParams: SearchParams }) {
             </Chip>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-center gap-x-5 text-sm">
           <span className="text-ink-soft">Holati:</span>
           <TextFilter href={href({ condition: undefined })} active={!filters.condition}>Barchasi</TextFilter>
           <TextFilter href={href({ condition: "NEW" })} active={filters.condition === "NEW"}>Yangi</TextFilter>
@@ -150,7 +150,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       href={href}
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${
+      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
         active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink"
       }`}
     >
@@ -165,7 +165,7 @@ function TextFilter({ href, active, children }: { href: string; active: boolean;
       href={href}
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={active ? "font-semibold text-ink underline decoration-cobalt decoration-2 underline-offset-4" : "text-ink-soft hover:text-ink"}
+      className={`inline-flex min-h-9 items-center ${active ? "font-semibold text-ink underline decoration-cobalt decoration-2 underline-offset-4" : "text-ink-soft hover:text-ink"}`}
     >
       {children}
     </Link>

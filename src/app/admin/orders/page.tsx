@@ -29,7 +29,26 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
       {orders.length === 0 ? (
         <p className="mt-8 text-ink-soft">Bu bo&apos;limda buyurtma yo&apos;q.</p>
       ) : (
-        <div className="mt-6 overflow-x-auto">
+        <>
+        <ul className="mt-6 divide-y divide-line border-y border-line md:hidden">
+          {orders.map((o) => (
+            <li key={o.id}>
+              <Link href={`/admin/orders/${o.id}`} className="block py-4 active:bg-porcelain">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-semibold">№{o.number} · {o.customerName}</span>
+                  <span className="font-semibold">{formatPrice(o.total)}</span>
+                </div>
+                <p className="mt-0.5 text-sm text-ink-soft">{formatPhone(o.phone)} · {formatDate(o.createdAt)}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <OrderStatusBadge status={o.status} />
+                  <PaymentBadge status={o.paymentStatus} />
+                  <span className="text-sm text-ink-soft">{paymentMethodLabels[o.paymentMethod]}</span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 hidden overflow-x-auto md:block">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b border-line text-ink-soft">
               <tr>
@@ -55,6 +74,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

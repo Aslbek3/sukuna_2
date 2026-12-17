@@ -8,7 +8,7 @@ import { SearchBox } from "./search-box";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:flex-nowrap">
         <Logo />
         <div className="order-last w-full sm:order-none sm:ml-6 sm:w-auto sm:flex-1">
           <Suspense fallback={<div className="h-10 rounded-full bg-porcelain" />}>

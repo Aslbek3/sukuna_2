@@ -27,15 +27,15 @@ export default function CartPage() {
                 <Link href={`/phones/${item.slug}`} className="h-24 w-20 shrink-0 overflow-hidden rounded-2xl bg-porcelain">
                   <ProductImage src={item.image} alt={item.name} className="h-full w-full p-2" />
                 </Link>
-                <div className="flex flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col">
                   <Link href={`/phones/${item.slug}`} className="font-semibold hover:text-cobalt">{item.name}</Link>
                   <p className="text-sm text-ink-soft">{formatPrice(item.price)} so&apos;m</p>
-                  <div className="mt-auto flex items-center gap-3 pt-2">
+                  <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
                     <div className="flex items-center rounded-full border border-line">
-                      <button className="h-9 w-9 text-lg" aria-label="Kamaytirish" onClick={() => cart.setQuantity(item.id, item.quantity - 1)}>−</button>
-                      <span className="w-6 text-center text-sm font-semibold" aria-live="polite">{item.quantity}</span>
+                      <button className="h-11 w-11 text-lg" aria-label="Kamaytirish" onClick={() => cart.setQuantity(item.id, item.quantity - 1)}>−</button>
+                      <span className="w-8 text-center text-sm font-semibold" aria-live="polite">{item.quantity}</span>
                       <button
-                        className="h-9 w-9 text-lg disabled:opacity-30"
+                        className="h-11 w-11 text-lg disabled:opacity-30"
                         aria-label="Ko'paytirish"
                         disabled={item.quantity >= item.stock}
                         onClick={() => cart.setQuantity(item.id, item.quantity + 1)}
@@ -43,12 +43,12 @@ export default function CartPage() {
                         +
                       </button>
                     </div>
-                    <button className="text-sm text-ink-soft underline hover:text-danger" onClick={() => cart.remove(item.id)}>
+                    <button className="min-h-11 px-1 text-sm text-ink-soft underline hover:text-danger" onClick={() => cart.remove(item.id)}>
                       O&apos;chirish
                     </button>
                   </div>
                 </div>
-                <p className="font-semibold">{formatPrice(item.price * item.quantity)}</p>
+                <p className="whitespace-nowrap text-right font-semibold">{formatPrice(item.price * item.quantity)}</p>
               </li>
             ))}
           </ul>
