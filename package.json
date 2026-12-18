@@ -11,18 +11,21 @@
     "seed": "tsx prisma/seed.ts",
     "db:migrate": "prisma migrate deploy",
     "build:local": "next build",
-    "local": "node scripts/local.mjs"
+    "local": "node scripts/local.mjs",
+    "bot": "tsx bot/index.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
+    "grammy": "^1.48.0",
     "next": "16.5.3",
     "next-auth": "^5.0.0-beta.32",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -37,7 +40,6 @@
     "eslint-config-next": "16.5.3",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

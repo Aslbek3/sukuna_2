@@ -36,6 +36,10 @@ Admin paroli kodda ham, repoda ham yo'q. Serverda `.env` ga `ADMIN_PASSWORD` ni 
 - **Click**: Prepare va Complete URL `https://<sayt>/api/payments/click`. `CLICK_MERCHANT_ID`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY` bering.
 - Kalitlar bo'sh bo'lsa, usul checkout'da ko'rinmaydi va faqat naqd to'lov ishlaydi.
 
+## Telegram e'lon boti
+
+Botga yuborilgan telefon saytga qo'shiladi va kanalga e'lon qilinadi: `npm run bot`. Sozlash va VPS'da ishga tushirish: [BOT.md](BOT.md).
+
 ## Kirish va admin panel
 
 Admin Telegram username'i admin panelda (Sozlamalar) kiritiladi. Saytda oddiy foydalanuvchi hisobi yo'q: xaridorlar ro'yxatdan o'tmasdan buyurtma beradi va "Admin bilan bog'lanish" tugmasi orqali Telegram lichkaga yozadi.

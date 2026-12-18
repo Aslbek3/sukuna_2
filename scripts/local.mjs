@@ -52,6 +52,7 @@ if (!existsSync(join(root, ".env"))) {
       `AUTH_URL="http://localhost:${PORT}"`,
       `ADMIN_PHONE="+998901234567"`,
       `ADMIN_PASSWORD="${adminPassword}"`,
+      `REVALIDATE_SECRET="${randomBytes(24).toString("hex")}"`,
       `NEXT_PUBLIC_TELEGRAM_URL="https://t.me/"`,
       "",
     ].join("\n"),
