@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #13203b;
+  --color-ink-soft: #4a5672;
+  --color-cobalt: #1f3fbf;
+  --color-cobalt-deep: #14298a;
+  --color-turquoise: #12898c;
+  --color-porcelain: #eef2f9;
+  --color-line: #d8dfec;
+  --color-saffron: #f2b233;
+  --color-danger: #c23a2b;
+
+  --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: #fbfcfe;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+/* Rishton sopol naqshidan ilhomlangan fon (faqat bosh sahifa bannerida) */
+.tile-pattern {
+  background-color: var(--color-cobalt-deep);
+  background-image:
+    radial-gradient(circle at 0 0, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px),
+    radial-gradient(circle at 100% 100%, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px),
+    radial-gradient(circle at 100% 0, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px),
+    radial-gradient(circle at 0 100%, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px);
+  background-size: 48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

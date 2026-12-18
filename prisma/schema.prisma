@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Condition {
+  NEW
+  USED
+}
+
+// ---------- Admin (saytda oddiy foydalanuvchi hisobi yo'q) ----------
+
+model User {
+  id           String   @id @default(cuid())
+  name         String?
+  email        String?  @unique
+  phone        String?  @unique
+  passwordHash String?
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+}
+
+// Admin paneldan o'zgartiriladigan sozlamalar (masalan, Telegram username)
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Admin kirishiga muvaffaqiyatsiz urinishlar (parol tanlashdan himoya)
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+// ---------- Katalog ----------
+
+model Product {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  brand       String
+  description String    @default("")
+  price       Int // so'mda
+  oldPrice    Int?
+  storage     String? // masalan "256 GB"
+  ram         String? // masalan "8 GB"
+  color       String?
+  condition   Condition @default(NEW)
+  stock       Int       @default(0)
+  images      String[] // rasm manzillari
+  screen      String?
+  camera      String?
+  battery     String?
+  processor   String?
+  featured    Boolean   @default(false)
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([brand])
+  @@index([active, createdAt])
+}
+
+// Admin yuklagan rasmlar bazada saqlanadi (/api/images/[id] orqali beriladi)
+model Image {
+  id        String   @id @default(cuid())
+  mimeType  String
+  data      Bytes
+  createdAt DateTime @default(now())
+}
