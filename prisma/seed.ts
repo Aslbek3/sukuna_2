@@ -56,6 +56,8 @@ async function main() {
       },
     });
     console.log(`Admin: ${adminPhone}`);
+  } else {
+    console.warn("ADMIN_PHONE yoki ADMIN_PASSWORD berilmagan: admin yaratilmadi. Ularni .env ga yozing.");
   }
 
   if (process.env.SEED_SAMPLE_PRODUCTS === "false") return;

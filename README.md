@@ -19,7 +19,9 @@ npm run seed                # admin va namuna telefonlar
 npm run dev
 ```
 
-Admin panel: `/admin` (seed'dagi `ADMIN_PHONE` / `ADMIN_PASSWORD` bilan kiring).
+Admin panel: `/admin/login` (`.env` dagi `ADMIN_PHONE` / `ADMIN_PASSWORD` bilan kiring).
+
+Admin paroli kodda ham, repoda ham yo'q. Serverda `.env` ga `ADMIN_PASSWORD` ni o'zingiz yozing, so'ng `npm run seed` admin yaratadi. `npm run local` esa parol berilmasa tasodifiy parol yaratib, `.env` ga yozadi.
 
 ## Vercel + Neon/Supabase
 

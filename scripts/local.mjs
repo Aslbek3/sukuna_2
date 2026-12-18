@@ -41,7 +41,9 @@ function readEnvFile() {
 }
 
 // Yagona .env: lokal sinov qiymatlari (bor bo'lsa, tegmaymiz, faqat baza manzili sinxronlanadi)
+// Admin paroli kodda saqlanmaydi: ADMIN_PASSWORD berilmasa, tasodifiy parol yaratiladi.
 if (!existsSync(join(root, ".env"))) {
+  const adminPassword = process.env.ADMIN_PASSWORD || randomBytes(12).toString("base64url");
   writeFileSync(
     join(root, ".env"),
     [
@@ -49,7 +51,7 @@ if (!existsSync(join(root, ".env"))) {
       `AUTH_SECRET="${env.AUTH_SECRET}"`,
       `AUTH_URL="http://localhost:${PORT}"`,
       `ADMIN_PHONE="+998901234567"`,
-      `ADMIN_PASSWORD="REMOVED"`,
+      `ADMIN_PASSWORD="${adminPassword}"`,
       `NEXT_PUBLIC_TELEGRAM_URL="https://t.me/"`,
       "",
     ].join("\n"),
@@ -111,6 +113,7 @@ if (!existsSync(seededMarker)) {
 if (!existsSync(join(root, ".next", "BUILD_ID"))) run("Sayt yig'ilmoqda (bir marta, 1-2 daqiqa)", next, ["build"]);
 
 console.log(`\nSayt tayyor: http://localhost:${PORT}`);
-console.log("Admin: +998901234567 / REMOVED  (to'xtatish: Ctrl+C)\n");
+const localEnv = readEnvFile();
+console.log(`Admin: ${localEnv.ADMIN_PHONE ?? ""} / parol .env faylidagi ADMIN_PASSWORD  (to'xtatish: Ctrl+C)\n`);
 const server = spawn(process.execPath, [next, "start", "-p", PORT], { stdio: "inherit", env, cwd: root });
 server.on("exit", (code) => shutdown(code ?? 0));
