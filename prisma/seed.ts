@@ -1,17 +1,10 @@
-// Namuna ma'lumotlar: admin foydalanuvchi va bir nechta telefon.
+// Namuna ma'lumotlar: ikkita do'kon va bir nechta telefon (faqat lokal sinash uchun).
 // Ishga tushirish: npm run seed
 import "dotenv/config";
-import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
-
-function normalizePhone(input: string) {
-  const digits = input.replace(/\D/g, "");
-  const local = digits.startsWith("998") ? digits.slice(3) : digits;
-  return local.length === 9 ? `+998${local}` : null;
-}
 
 // Haqiqiy rasm o'rniga telefon rangidagi oddiy SVG chizma
 function phoneSvg(body: string, accent: string) {
@@ -41,35 +34,34 @@ function slugify(text: string) {
   return text.toLowerCase().replace(/['ʻʼ‘’`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-async function main() {
-  const adminPhone = normalizePhone(process.env.ADMIN_PHONE ?? "");
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (adminPhone && adminPassword) {
-    await db.user.upsert({
-      where: { phone: adminPhone },
-      update: { role: "ADMIN" },
-      create: {
-        phone: adminPhone,
-        name: "Admin",
-        role: "ADMIN",
-        passwordHash: await bcrypt.hash(adminPassword, 10),
-      },
-    });
-    console.log(`Admin: ${adminPhone}`);
-  } else {
-    console.warn("ADMIN_PHONE yoki ADMIN_PASSWORD berilmagan: admin yaratilmadi. Ularni .env ga yozing.");
-  }
+const shops = [
+  { slug: "mobil-olam", name: "Mobil Olam", description: "Yangi va ishlatilgan telefonlar, Chilonzor.", telegramUsername: "mobil_olam_demo" },
+  { slug: "smart-market", name: "Smart Market", description: "Samsung va Xiaomi rasmiy kafolat bilan.", telegramUsername: "smart_market_demo" },
+];
 
+async function main() {
   if (process.env.SEED_SAMPLE_PRODUCTS === "false") return;
+
+  const shopIds: string[] = [];
+  for (const s of shops) {
+    const shop = await db.shop.upsert({ where: { slug: s.slug }, update: {}, create: s });
+    shopIds.push(shop.id);
+  }
 
   for (const p of phones) {
     const slug = slugify(`${p.name} ${p.storage} ${p.color}`);
-    if (await db.product.findUnique({ where: { slug } })) continue;
+    const shopId = shopIds[p.brand === "Apple" || p.brand === "Google" ? 0 : 1];
+    const existing = await db.product.findUnique({ where: { slug } });
+    if (existing) {
+      if (existing.shopId !== shopId) await db.product.update({ where: { id: existing.id }, data: { shopId } });
+      continue;
+    }
     const image = await db.image.create({
       data: { mimeType: "image/svg+xml", data: Buffer.from(phoneSvg(p.body, p.accent)) },
     });
     await db.product.create({
       data: {
+        shopId,
         slug,
         name: p.name,
         brand: p.brand,
@@ -93,7 +85,7 @@ async function main() {
       },
     });
   }
-  console.log(`${phones.length} ta namuna telefon tayyor`);
+  console.log(`${shops.length} ta do'kon, ${phones.length} ta namuna telefon tayyor`);
 }
 
 main()

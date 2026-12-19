@@ -8,8 +8,8 @@ datasource db {
 }
 
 enum Role {
-  USER
-  ADMIN
+  SUPERADMIN
+  SELLER
 }
 
 enum Condition {
@@ -17,34 +17,46 @@ enum Condition {
   USED
 }
 
-// ---------- Admin (saytda oddiy foydalanuvchi hisobi yo'q) ----------
+// ---------- Do'konlar va sotuvchilar ----------
 
-model User {
-  id           String   @id @default(cuid())
-  name         String?
-  email        String?  @unique
-  phone        String?  @unique
-  passwordHash String?
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+model Shop {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  description     String   @default("")
+  // Xaridor "Sotuvchiga yozish" bosganda shu Telegram username'ga o'tadi (@ belgisiz)
+  telegramUsername String?
+  // Shu do'kon telefonlari kanalga e'lon qilinsinmi (umumiy tugma ham yoqilgan bo'lishi kerak)
+  postToChannel   Boolean  @default(true)
+  active          Boolean  @default(true)
+  // Sotuvchini do'konga ulash havolasi uchun bir martalik kod
+  inviteToken     String?  @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
+  products Product[]
+  members  Member[]
 }
 
-// Admin paneldan o'zgartiriladigan sozlamalar (masalan, Telegram username)
+// Telegram'dagi superadmin va sotuvchilar. Sotuvchi bitta do'konga bog'lanadi.
+model Member {
+  telegramId BigInt   @id
+  role       Role     @default(SELLER)
+  shopId     String?
+  username   String?
+  name       String?
+  createdAt  DateTime @default(now())
+
+  shop Shop? @relation(fields: [shopId], references: [id], onDelete: SetNull)
+
+  @@index([shopId])
+}
+
+// Umumiy sozlamalar (masalan, kanalga e'lon qilish yoqilgan/o'chirilgan)
 model Setting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
-}
-
-// Admin kirishiga muvaffaqiyatsiz urinishlar (parol tanlashdan himoya)
-model LoginAttempt {
-  id        String   @id @default(cuid())
-  key       String
-  createdAt DateTime @default(now())
-
-  @@index([key, createdAt])
 }
 
 // ---------- Katalog ----------
@@ -67,6 +79,8 @@ model Product {
   camera      String?
   battery     String?
   processor   String?
+  shopId      String
+  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   featured    Boolean   @default(false)
   active      Boolean   @default(true)
   // Telegram kanaldagi e'lon xabarlari (bot joylagan bo'lsa): sotilganda/o'chirilganda yangilanadi
@@ -75,6 +89,7 @@ model Product {
   updatedAt   DateTime  @updatedAt
 
   @@index([brand])
+  @@index([shopId, active])
   @@index([active, createdAt])
 }
 
