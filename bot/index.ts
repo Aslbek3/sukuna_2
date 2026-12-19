@@ -123,13 +123,32 @@ type Draft = {
   description?: string | null;
   photoTimer?: ReturnType<typeof setTimeout>;
   publishing?: boolean;
+  productId?: string; // bazaga yozilgan bo'lsa: "Qayta urinish" yangisini yaratmaydi
 };
 
 const drafts = new Map<number, Draft>();
 
 // Matn kutilayotgan boshqa so'rovlar (do'kon nomi, username)
-type Prompt = { kind: "shopName" } | { kind: "shopUsername"; shopId: string };
+type Prompt = ({ kind: "shopName" } | { kind: "shopUsername"; shopId: string }) & { at: number };
 const prompts = new Map<number, Prompt>();
+const PROMPT_TTL_MS = 5 * 60 * 1000; // javob kutish 5 daqiqadan keyin o'z-o'zidan bekor bo'ladi
+
+function setPrompt(uid: number, p: { kind: "shopName" } | { kind: "shopUsername"; shopId: string }) {
+  prompts.set(uid, { ...p, at: Date.now() });
+}
+
+function getPrompt(uid: number) {
+  const p = prompts.get(uid);
+  if (p && Date.now() - p.at > PROMPT_TTL_MS) {
+    prompts.delete(uid);
+    return undefined;
+  }
+  return p;
+}
+
+// Menyu tugmasi yoki buyruq bosilsa, kutilayotgan javob (do'kon nomi, username) bekor bo'ladi:
+// aks holda keyingi oddiy matn (masalan qidiruv) noto'g'ri qabul qilinadi.
+const MENU_LABELS = new Set(["➕ Yangi telefon", "📋 Ro'yxat", "🏪 Do'kon", "⚙️ Boshqaruv"]);
 
 const SKIP = "w:skip";
 
@@ -357,35 +376,48 @@ async function publish(ctx: MyContext, d: Draft) {
   const editStatus = (text: string, extra: object = {}) =>
     ctx.api.editMessageText(status.chat.id, status.message_id, text, extra).catch(() => ctx.reply(text, extra));
 
-  // 1) Rasmlarni yuklab, bazaga yozish
-  const imageUrls: string[] = [];
-  for (const fileId of d.photos) {
-    const { data, mimeType } = await downloadPhoto(fileId);
-    const img = await db.image.create({ data: { mimeType, data } });
-    imageUrls.push(`/api/images/${img.id}`);
+  // 1) Rasmlarni yuklab, bazaga yozish (qayta urinishda telefon allaqachon yozilgan bo'lsa, qayta yaratilmaydi)
+  let product: ProductWithShop;
+  const existing = d.productId ? await db.product.findUnique({ where: { id: d.productId }, include: { shop: true } }) : null;
+  if (existing) product = existing;
+  else {
+    const imageIds: string[] = [];
+    try {
+      for (const fileId of d.photos) {
+        const { data, mimeType } = await downloadPhoto(fileId);
+        const img = await db.image.create({ data: { mimeType, data } });
+        imageIds.push(img.id);
+      }
+      product = await db.product.create({
+        data: {
+          shopId: shop.id,
+          slug: await uniqueSlug(d),
+          name: d.name!,
+          brand: d.brand!,
+          price: d.price!,
+          storage: d.storage ?? null,
+          color: d.color ?? null,
+          condition: d.condition ?? "NEW",
+          description: d.description ?? "",
+          stock: 1,
+          images: imageIds.map((id) => `/api/images/${id}`),
+        },
+        include: { shop: true },
+      });
+    } catch (e) {
+      // Yarim yuklangan rasmlar bazada qolib ketmasin
+      if (imageIds.length) await db.image.deleteMany({ where: { id: { in: imageIds } } }).catch(() => {});
+      throw e;
+    }
+    d.productId = product.id;
   }
-  const slug = await uniqueSlug(d);
-  let product: ProductWithShop = await db.product.create({
-    data: {
-      shopId: shop.id,
-      slug,
-      name: d.name!,
-      brand: d.brand!,
-      price: d.price!,
-      storage: d.storage ?? null,
-      color: d.color ?? null,
-      condition: d.condition ?? "NEW",
-      description: d.description ?? "",
-      stock: 1,
-      images: imageUrls,
-    },
-    include: { shop: true },
-  });
   const refreshed = await refreshApp();
 
   // 2) Kanalga e'lon (faqat yoqilgan bo'lsa)
   let channelNote: string;
-  if (await channelAllowed(shop)) {
+  if (product.telegramMessageIds.length) {
+    channelNote = "📣 Kanalga allaqachon joylangan.";
+  } else if (await channelAllowed(shop)) {
     try {
       const messages = await postToChannel(product, d.photos);
       product = await db.product.update({
@@ -507,6 +539,8 @@ function shopCard(shop: Shop, a: Actor) {
   if (a.kind === "super") {
     kb.row()
       .text("🔗 Sotuvchi havolasi", `sh:inv:${shop.id}`)
+      .text("👥 Sotuvchilar", `sh:mem:${shop.id}`)
+      .row()
       .text(shop.active ? "🙈 Yashirish" : "👁 Ko'rsatish", `sh:act:${shop.id}`);
   }
   return { text: lines.join("\n"), kb };
@@ -603,10 +637,11 @@ async function joinShop(ctx: MyContext, token: string) {
     update: { role: "SELLER", shopId: shop.id, username: from.username, name: from.first_name },
     create: { telegramId: BigInt(from.id), role: "SELLER", shopId: shop.id, username: from.username, name: from.first_name },
   });
-  // Havola bir martalik. Contact username bo'sh bo'lsa, shu sotuvchiniki qo'yiladi.
+  // Havola bir martalik. Do'konda boshqa sotuvchi bo'lmasa (yoki username yo'q bo'lsa), xaridorlar shu sotuvchiga yozadi.
+  const others = await db.member.count({ where: { shopId: shop.id, telegramId: { not: BigInt(from.id) } } });
   await db.shop.update({
     where: { id: shop.id },
-    data: { inviteToken: null, telegramUsername: shop.telegramUsername ?? from.username },
+    data: { inviteToken: null, ...(others === 0 || !shop.telegramUsername ? { telegramUsername: from.username } : {}) },
   });
   await refreshApp();
   const a = await resolveActor(from.id);
@@ -624,6 +659,12 @@ bot.command("start", async (ctx) => {
   return sendStart(ctx);
 });
 bot.command("help", sendStart);
+
+bot.use(async (ctx, next) => {
+  const text = ctx.message?.text;
+  if (text && (text.startsWith("/") || MENU_LABELS.has(text))) prompts.delete(ctx.from!.id);
+  await next();
+});
 
 // Xaridor uchun boshqa hech narsa yo'q: Mini App tugmasini ko'rsatamiz
 bot.use(async (ctx, next) => {
@@ -650,7 +691,7 @@ bot.hears("📋 Ro'yxat", (ctx) => showList(ctx));
 bot.command(["bekor", "cancel"], async (ctx) => {
   const d = drafts.get(ctx.from!.id);
   if (d?.photoTimer) clearTimeout(d.photoTimer);
-  const had = !!d || prompts.has(ctx.from!.id);
+  const had = !!d || !!getPrompt(ctx.from!.id);
   drafts.delete(ctx.from!.id);
   prompts.delete(ctx.from!.id);
   await ctx.reply(had ? "Bekor qilindi." : "Bekor qiladigan ish yo'q.", { reply_markup: menuFor(ctx.actor) });
@@ -676,15 +717,15 @@ bot.callbackQuery("ad:ch", async (ctx) => {
 bot.callbackQuery("ad:new", async (ctx) => {
   if (ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   await ctx.answerCallbackQuery();
-  prompts.set(ctx.from.id, { kind: "shopName" });
+  setPrompt(ctx.from.id, { kind: "shopName" });
   await ctx.reply("🏪 Yangi do'kon nomini yozing (masalan: <i>Mobil Olam</i>).\nBekor qilish: /bekor", { parse_mode: "HTML" });
 });
 
-bot.callbackQuery(/^sh:(open|ch|un|inv|act):(.+)$/, async (ctx) => {
+bot.callbackQuery(/^sh:(open|ch|un|inv|act|mem):(.+)$/, async (ctx) => {
   const [, action, shopId] = ctx.match;
   const shop = await db.shop.findUnique({ where: { id: shopId } });
   if (!shop || !canManageShop(ctx.actor, shop.id)) return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
-  if ((action === "inv" || action === "act") && ctx.actor.kind !== "super") {
+  if ((action === "inv" || action === "act" || action === "mem") && ctx.actor.kind !== "super") {
     return ctx.answerCallbackQuery({ text: "Faqat superadmin" });
   }
   switch (action) {
@@ -697,7 +738,7 @@ bot.callbackQuery(/^sh:(open|ch|un|inv|act):(.+)$/, async (ctx) => {
       return showShop(ctx, shop.id, true);
     case "un":
       await ctx.answerCallbackQuery();
-      prompts.set(ctx.from.id, { kind: "shopUsername", shopId: shop.id });
+      setPrompt(ctx.from.id, { kind: "shopUsername", shopId: shop.id });
       return ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).\nBekor qilish: /bekor", {
         parse_mode: "HTML",
       });
@@ -709,12 +750,51 @@ bot.callbackQuery(/^sh:(open|ch|un|inv|act):(.+)$/, async (ctx) => {
         { parse_mode: "HTML", link_preview_options: { is_disabled: true } },
       );
     }
+    case "mem": {
+      await ctx.answerCallbackQuery();
+      return showMembers(ctx, shop.id);
+    }
     case "act":
       await db.shop.update({ where: { id: shop.id }, data: { active: !shop.active } });
       await refreshApp();
       await ctx.answerCallbackQuery({ text: shop.active ? "Do'kon yashirildi" : "Do'kon ko'rsatildi" });
       return showShop(ctx, shop.id, true);
   }
+});
+
+async function showMembers(ctx: MyContext, shopId: string, edit = false) {
+  const shop = await db.shop.findUnique({ where: { id: shopId }, include: { members: true } });
+  if (!shop) return;
+  const kb = new InlineKeyboard();
+  for (const m of shop.members) {
+    kb.text(`🗑 ${m.username ? "@" + m.username : m.name ?? m.telegramId}`, `mem:rm:${m.telegramId}`).row();
+  }
+  kb.text("⬅️ Do'konga qaytish", `sh:open:${shop.id}`);
+  const text = shop.members.length
+    ? `👥 «${escapeHtml(shop.name)}» sotuvchilari. O'chirish uchun bosing (u endi telefon qo'sha va o'chira olmaydi):`
+    : `👥 «${escapeHtml(shop.name)}» da sotuvchi yo'q. «Sotuvchi havolasi» orqali qo'shing.`;
+  if (edit) await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup: kb }).catch(() => {});
+  else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
+}
+
+bot.callbackQuery(/^mem:rm:([0-9]+)$/, async (ctx) => {
+  if (ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Faqat superadmin" });
+  const m = await db.member.findUnique({ where: { telegramId: BigInt(ctx.match[1]) } });
+  if (!m || !m.shopId) return ctx.answerCallbackQuery({ text: "Topilmadi" });
+  const shopId = m.shopId;
+  await db.member.delete({ where: { telegramId: m.telegramId } });
+  // Xaridorlar o'chirilgan sotuvchiga yozishda davom etmasligi uchun aloqa username'ini almashtiramiz
+  const shop = await db.shop.findUnique({ where: { id: shopId }, include: { members: true } });
+  if (shop && m.username && shop.telegramUsername?.toLowerCase() === m.username.toLowerCase()) {
+    const next = shop.members.find((x) => x.username)?.username ?? null;
+    await db.shop.update({ where: { id: shopId }, data: { telegramUsername: next } });
+  }
+  drafts.delete(Number(m.telegramId));
+  prompts.delete(Number(m.telegramId));
+  await refreshApp();
+  bot.api.sendMessage(Number(m.telegramId), "Siz do'kon sotuvchilari ro'yxatidan chiqarildingiz.").catch(() => {});
+  await ctx.answerCallbackQuery({ text: "Sotuvchi o'chirildi" });
+  await showMembers(ctx, shopId, true);
 });
 
 // Fayl ko'rinishidagi rasmni kanalga rasm qilib qayta yuborib bo'lmaydi: oddiy rasm qilib yuborishni so'raymiz
@@ -855,7 +935,7 @@ bot.on("message:text", async (ctx) => {
   const text = ctx.message.text.trim();
   const uid = ctx.from.id;
 
-  const prompt = prompts.get(uid);
+  const prompt = getPrompt(uid);
   if (prompt) {
     if (prompt.kind === "shopName") {
       if (ctx.actor.kind !== "super") return;

@@ -1,7 +1,7 @@
 // Saytni bitta buyruq bilan lokal ishga tushiradi: npm run local
 // PostgreSQL o'rnatish shart emas: papka ichida o'z bazasi (.local-db) ishga tushadi.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,23 +19,9 @@ const DATABASE_URL = `postgresql://postgres:postgres@localhost:${DB_PORT}/${DB_N
 const env = {
   ...process.env,
   DATABASE_URL,
+  // Lokal rejimda Mini App oddiy brauzerda ham ochiladi (eski .env da bu qiymat bo'lmasligi mumkin)
+  NEXT_PUBLIC_ALLOW_BROWSER: "true",
 };
-
-function readEnvFile() {
-  try {
-    return Object.fromEntries(
-      readFileSync(join(root, ".env"), "utf8")
-        .split(/\r?\n/)
-        .filter((l) => l.includes("=") && !l.startsWith("#"))
-        .map((l) => {
-          const i = l.indexOf("=");
-          return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^"|"$/g, "")];
-        }),
-    );
-  } catch {
-    return {};
-  }
-}
 
 // Yagona .env: lokal sinov qiymatlari (bor bo'lsa, tegmaymiz)
 if (!existsSync(join(root, ".env"))) {
@@ -103,7 +89,13 @@ if (!existsSync(seededMarker)) {
 }
 
 const dev = process.env.LOCAL_DEV === "1"; // LOCAL_DEV=1 npm run local: tez ishlab chiqish rejimi
-if (!dev && !existsSync(join(root, ".next", "BUILD_ID"))) run("Sayt yig'ilmoqda (bir marta, 1-2 daqiqa)", next, ["build"]);
+// Eski (boshqa versiya) build qolgan bo'lsa, qayta yig'amiz: belgi fayli shu versiyada yig'ilganini bildiradi
+const buildMarker = join(root, ".next", "local-build-v2");
+if (!dev && !existsSync(buildMarker)) {
+  rmSync(join(root, ".next"), { recursive: true, force: true });
+  run("Sayt yig'ilmoqda (bir marta, 1-2 daqiqa)", next, ["build"]);
+  writeFileSync(buildMarker, "ok");
+}
 
 console.log(`\nSayt tayyor: http://localhost:${PORT}`);
 const server = spawn(process.execPath, [next, dev ? "dev" : "start", "-p", PORT], { stdio: "inherit", env, cwd: root });
