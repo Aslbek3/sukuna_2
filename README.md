@@ -1,48 +1,38 @@
-# Phone Bazaar
+# Phone Bazaar: telefonlar Mini App'i
 
-Telefon do'koni sayti. Next.js 16 + TypeScript, Tailwind CSS, PostgreSQL + Prisma, Auth.js, Click/Payme.
+Ko'p do'konli telefonlar bozori, **faqat Telegram Mini App** ko'rinishida (telefon uchun, ommaviy veb-sayt yo'q).
+Next.js 16 + TypeScript, Tailwind CSS, PostgreSQL + Prisma, grammY (Telegram bot).
+
+- **Xaridor**: botdagi tugma yoki kanal e'lonidagi «Mini App'da ochish» orqali do'konlarni, telefonlarni ko'radi, qidiradi, filtrlaydi va **«Sotuvchiga yozish»** bilan sotuvchining Telegram chatini ochadi.
+- **Sotuvchi**: botga telefon qo'shadi. Do'kon va sotuvchi qo'shish, kanalga e'lonni yoqish/o'chirish: [BOT.md](BOT.md).
+- Til: faqat o'zbekcha.
 
 ## Eng oson: bitta buyruq (PostgreSQL o'rnatmasdan)
 
 ```bash
 npm install
-npm run local     # o'z bazasini ishga tushiradi, namuna telefonlarni qo'yadi, saytni http://localhost:3000 da ochadi
+npm run local                 # o'z bazasini ishga tushiradi, namuna do'konlar va telefonlarni qo'yadi, http://localhost:3000
+LOCAL_DEV=1 npm run local     # xuddi shu, lekin tez ishlab chiqish rejimida (next dev)
 ```
 
-## Lokal ishga tushirish (o'z PostgreSQL bilan)
+Lokal rejimda Mini App oddiy brauzerda ham ochiladi (`NEXT_PUBLIC_ALLOW_BROWSER`). Telefon o'lchamida (375 px) ko'ring. Telegram ichida sinash uchun https manzil (masalan tunnel) kerak.
+
+## O'z PostgreSQL bilan
 
 ```bash
-cp .env.example .env        # qiymatlarni to'ldiring (kamida DATABASE_URL va AUTH_SECRET)
+cp .env.example .env        # qiymatlarni to'ldiring (kamida DATABASE_URL)
 npm install
 npx prisma migrate deploy   # bazani yaratadi
-npm run seed                # admin va namuna telefonlar
+npm run seed                # namuna do'konlar va telefonlar (ixtiyoriy)
 npm run dev
 ```
 
-Admin panel: `/admin/login` (`.env` dagi `ADMIN_PHONE` / `ADMIN_PASSWORD` bilan kiring).
+## Telegram bot
 
-Admin paroli kodda ham, repoda ham yo'q. Serverda `.env` ga `ADMIN_PASSWORD` ni o'zingiz yozing, so'ng `npm run seed` admin yaratadi. `npm run local` esa parol berilmasa tasodifiy parol yaratib, `.env` ga yozadi.
+`npm run bot`. Sozlash, rollar va VPS'da ishga tushirish: [BOT.md](BOT.md).
 
-## Vercel + Neon/Supabase
+## Eslatmalar
 
-1. Neon yoki Supabase'da baza oching, ulanish manzilini `DATABASE_URL` ga qo'ying.
-2. Vercel'ga loyihani ulang va `.env.example` dagi o'zgaruvchilarni Environment Variables'ga kiriting.
-3. Build buyrug'i: `prisma migrate deploy && next build`.
-4. Birinchi marta `npm run seed` ni lokal kompyuterdan, ishlab chiqarish `DATABASE_URL` bilan ishga tushiring (`SEED_SAMPLE_PRODUCTS=false` bilan).
-
-## To'lovlar
-
-- **Payme**: kabinetda endpoint `https://<sayt>/api/payments/payme`. `PAYME_MERCHANT_ID` va `PAYME_KEY` bering.
-- **Click**: Prepare va Complete URL `https://<sayt>/api/payments/click`. `CLICK_MERCHANT_ID`, `CLICK_SERVICE_ID`, `CLICK_SECRET_KEY` bering.
-- Kalitlar bo'sh bo'lsa, usul checkout'da ko'rinmaydi va faqat naqd to'lov ishlaydi.
-
-## Telegram e'lon boti
-
-Botga yuborilgan telefon saytga qo'shiladi va kanalga e'lon qilinadi: `npm run bot`. Sozlash va VPS'da ishga tushirish: [BOT.md](BOT.md).
-
-## Kirish va admin panel
-
-Admin Telegram username'i admin panelda (Sozlamalar) kiritiladi. Saytda oddiy foydalanuvchi hisobi yo'q: xaridorlar ro'yxatdan o'tmasdan buyurtma beradi va "Admin bilan bog'lanish" tugmasi orqali Telegram lichkaga yozadi.
-Admin paneli saytda hech qayerda ko'rinmaydi. Faqat `/admin/login` manzilidan parol bilan kiriladi (5 marta xato bo'lsa 15 daqiqa bloklanadi). Kirmagan odamga `/admin` 404 ko'rsatadi.
-
-Rasmlar bazada saqlanadi (admin paneldan yuklanadi, brauzerda 1600 px gacha kichraytiriladi).
+- Mini App Telegram tashqarisida ochilsa, «Telegram'da ochish» ekrani chiqadi (lokal/dev rejimidan tashqari). Ma'lumotlar ochiq, shuning uchun bu faqat qulaylik uchun to'siq.
+- Rasmlar bazada saqlanadi (bot yuklaydi, `/api/images/[id]` orqali beriladi).
+- Admin panel yo'q: hammasi bot orqali boshqariladi. Mini App ichidagi boshqaruv keyingi bosqichda.

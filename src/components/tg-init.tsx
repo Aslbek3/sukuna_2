@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+
+type TgWebApp = {
+  initData: string;
+  initDataUnsafe: { start_param?: string };
+  ready(): void;
+  expand(): void;
+  setHeaderColor?(c: string): void;
+  setBackgroundColor?(c: string): void;
+  BackButton: { show(): void; hide(): void; onClick(f: () => void): void; offClick(f: () => void): void };
+  openTelegramLink(url: string): void;
+};
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: TgWebApp };
+  }
+}
+
+// Mini App faqat Telegram ichida ochiladi. Brauzerda sinash uchun (dev yoki NEXT_PUBLIC_ALLOW_BROWSER=true) ruxsat.
+const ALLOW_BROWSER = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ALLOW_BROWSER === "true";
+const BOT = process.env.NEXT_PUBLIC_BOT_USERNAME;
+
+// Kanal tugmasidan kelgan havola: startapp=p_<slug> (telefon) yoki s_<slug> (do'kon)
+function startPath(param?: string) {
+  if (!param) return null;
+  if (/^p_[a-z0-9-]+$/.test(param)) return `/phones/${param.slice(2)}`;
+  if (/^s_[a-z0-9-]+$/.test(param)) return `/shop/${param.slice(2)}`;
+  return null;
+}
+
+export function TgInit() {
+  const router = useRouter();
+  const pathname = usePathname();
+  // Serverda va birinchi chizishda false; brauzerda Telegram ma'lumoti yo'q bo'lsa true
+  const blocked = useSyncExternalStore(
+    () => () => {},
+    () => !ALLOW_BROWSER && !window.Telegram?.WebApp?.initData,
+    () => false,
+  );
+
+  useEffect(() => {
+    const tg = window.Telegram?.WebApp;
+    if (!tg?.initData) return;
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor?.("#14298a");
+    tg.setBackgroundColor?.("#fbfcfe");
+    if (pathname === "/" && !sessionStorage.getItem("tg-start-done")) {
+      sessionStorage.setItem("tg-start-done", "1");
+      const target = startPath(tg.initDataUnsafe.start_param);
+      if (target) router.replace(target);
+    }
+  }, [pathname, router]);
+
+  // Telegram'ning "orqaga" tugmasi: bosh sahifalardan tashqarida ko'rinadi
+  useEffect(() => {
+    const back = window.Telegram?.WebApp?.BackButton;
+    if (!back) return;
+    const root = pathname === "/" || pathname === "/shops";
+    const go = () => router.back();
+    if (root) back.hide();
+    else {
+      back.show();
+      back.onClick(go);
+    }
+    return () => back.offClick(go);
+  }, [pathname, router]);
+
+  if (!blocked) return null;
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-cobalt-deep p-8 text-center text-white">
+      <div>
+        <p className="font-display text-2xl font-bold">Phone Bazaar</p>
+        <p className="mt-3 text-white/80">Bu sahifa faqat Telegram ichida ochiladi.</p>
+        {BOT && (
+          <a href={`https://t.me/${BOT}`} className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-semibold text-cobalt-deep">
+            Telegram&apos;da ochish
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}

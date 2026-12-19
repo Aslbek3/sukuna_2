@@ -19,9 +19,6 @@ const DATABASE_URL = `postgresql://postgres:postgres@localhost:${DB_PORT}/${DB_N
 const env = {
   ...process.env,
   DATABASE_URL,
-  AUTH_SECRET: process.env.AUTH_SECRET || readEnvFile().AUTH_SECRET || randomBytes(32).toString("hex"),
-  AUTH_URL: `http://localhost:${PORT}`,
-  AUTH_TRUST_HOST: "true",
 };
 
 function readEnvFile() {
@@ -40,20 +37,14 @@ function readEnvFile() {
   }
 }
 
-// Yagona .env: lokal sinov qiymatlari (bor bo'lsa, tegmaymiz, faqat baza manzili sinxronlanadi)
-// Admin paroli kodda saqlanmaydi: ADMIN_PASSWORD berilmasa, tasodifiy parol yaratiladi.
+// Yagona .env: lokal sinov qiymatlari (bor bo'lsa, tegmaymiz)
 if (!existsSync(join(root, ".env"))) {
-  const adminPassword = process.env.ADMIN_PASSWORD || randomBytes(12).toString("base64url");
   writeFileSync(
     join(root, ".env"),
     [
       `DATABASE_URL="${DATABASE_URL}"`,
-      `AUTH_SECRET="${env.AUTH_SECRET}"`,
-      `AUTH_URL="http://localhost:${PORT}"`,
-      `ADMIN_PHONE="+998901234567"`,
-      `ADMIN_PASSWORD="${adminPassword}"`,
       `REVALIDATE_SECRET="${randomBytes(24).toString("hex")}"`,
-      `NEXT_PUBLIC_TELEGRAM_URL="https://t.me/"`,
+      `NEXT_PUBLIC_ALLOW_BROWSER="true"`,
       "",
     ].join("\n"),
   );
@@ -107,14 +98,13 @@ run("Prisma klienti", prisma, ["generate"]);
 
 const seededMarker = join(DB_DIR, ".seeded");
 if (!existsSync(seededMarker)) {
-  run("Admin va namuna telefonlar", join(root, "node_modules", "tsx", "dist", "cli.mjs"), ["prisma/seed.ts"]);
+  run("Namuna do'konlar va telefonlar", join(root, "node_modules", "tsx", "dist", "cli.mjs"), ["prisma/seed.ts"]);
   writeFileSync(seededMarker, "ok");
 }
 
-if (!existsSync(join(root, ".next", "BUILD_ID"))) run("Sayt yig'ilmoqda (bir marta, 1-2 daqiqa)", next, ["build"]);
+const dev = process.env.LOCAL_DEV === "1"; // LOCAL_DEV=1 npm run local: tez ishlab chiqish rejimi
+if (!dev && !existsSync(join(root, ".next", "BUILD_ID"))) run("Sayt yig'ilmoqda (bir marta, 1-2 daqiqa)", next, ["build"]);
 
 console.log(`\nSayt tayyor: http://localhost:${PORT}`);
-const localEnv = readEnvFile();
-console.log(`Admin: ${localEnv.ADMIN_PHONE ?? ""} / parol .env faylidagi ADMIN_PASSWORD  (to'xtatish: Ctrl+C)\n`);
-const server = spawn(process.execPath, [next, "start", "-p", PORT], { stdio: "inherit", env, cwd: root });
+const server = spawn(process.execPath, [next, dev ? "dev" : "start", "-p", PORT], { stdio: "inherit", env, cwd: root });
 server.on("exit", (code) => shutdown(code ?? 0));

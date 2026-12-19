@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 
-// Telegram bot telefon qo'shganda/sotganda saytdagi keshni yangilash uchun chaqiradi.
+// Telegram bot telefon/do'kon o'zgartirganda Mini App keshini yangilash uchun chaqiradi.
 // Sarlavha: x-revalidate-secret = .env dagi REVALIDATE_SECRET
 function validSecret(given: string | null) {
   const expected = process.env.REVALIDATE_SECRET ?? "";

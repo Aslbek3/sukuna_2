@@ -31,15 +31,12 @@ body {
   outline-offset: 2px;
 }
 
-/* Rishton sopol naqshidan ilhomlangan fon (faqat bosh sahifa bannerida) */
-.tile-pattern {
-  background-color: var(--color-cobalt-deep);
-  background-image:
-    radial-gradient(circle at 0 0, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px),
-    radial-gradient(circle at 100% 100%, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px),
-    radial-gradient(circle at 100% 0, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px),
-    radial-gradient(circle at 0 100%, transparent 22px, rgba(255, 255, 255, 0.07) 23px, rgba(255, 255, 255, 0.07) 24px, transparent 25px);
-  background-size: 48px 48px;
+/* Gorizontal ro'yxatlarda aylantirish chizig'i ko'rinmasin */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
