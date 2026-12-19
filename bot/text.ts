@@ -20,7 +20,7 @@ const CAPTION_LIMIT = 1024;
 
 export function buildCaption(
   p: AdFields,
-  opts: { productUrl?: string | null; adminUsername?: string | null; sold?: boolean } = {},
+  opts: { shopName?: string | null; appUrl?: string | null; sellerUsername?: string | null; sold?: boolean } = {},
 ) {
   const head: string[] = [];
   if (opts.sold) head.push("❌ <b>SOTILDI</b>", "");
@@ -32,10 +32,11 @@ export function buildCaption(
   ].filter(Boolean);
   head.push(specs.join("  ·  "));
   head.push(`💰 <b>${formatPrice(p.price)} so'm</b>`);
+  if (opts.shopName) head.push(`🏪 Do'kon: <b>${escapeHtml(opts.shopName)}</b>`);
 
   const tail: string[] = [];
-  if (opts.productUrl) tail.push(`🌐 <a href="${escapeHtml(opts.productUrl)}">Saytda ko'rish</a>`);
-  if (opts.adminUsername && !opts.sold) tail.push(`✉️ Buyurtma uchun: @${escapeHtml(opts.adminUsername)}`);
+  if (opts.appUrl) tail.push(`📲 <a href="${escapeHtml(opts.appUrl)}">Mini App'da ko'rish</a>`);
+  if (opts.sellerUsername && !opts.sold) tail.push(`✉️ Sotuvchi: @${escapeHtml(opts.sellerUsername)}`);
 
   const plainLength = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt);/g, "x").length;
   const fixed = [...head, "", ...tail].join("\n");
@@ -90,4 +91,10 @@ export function guessBrand(name: string): string | null {
 export function imageIdFromUrl(url: string): string | null {
   const m = /^\/api\/images\/([A-Za-z0-9_-]+)$/.exec(url);
   return m ? m[1] : null;
+}
+
+// Telegram username: "@name", "name" yoki "https://t.me/name" -> "name"
+export function parseUsername(input: string): string | null {
+  const v = input.trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+  return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v) ? v : null;
 }
