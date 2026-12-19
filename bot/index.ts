@@ -637,12 +637,9 @@ async function joinShop(ctx: MyContext, token: string) {
     update: { role: "SELLER", shopId: shop.id, username: from.username, name: from.first_name },
     create: { telegramId: BigInt(from.id), role: "SELLER", shopId: shop.id, username: from.username, name: from.first_name },
   });
-  // Havola bir martalik. Do'konda boshqa sotuvchi bo'lmasa (yoki username yo'q bo'lsa), xaridorlar shu sotuvchiga yozadi.
-  const others = await db.member.count({ where: { shopId: shop.id, telegramId: { not: BigInt(from.id) } } });
-  await db.shop.update({
-    where: { id: shop.id },
-    data: { inviteToken: null, ...(others === 0 || !shop.telegramUsername ? { telegramUsername: from.username } : {}) },
-  });
+  // Havola bir martalik. Contact username faqat bo'sh bo'lsa to'ldiriladi: qo'lda yozilganini o'chirmaymiz.
+  const contact = shop.telegramUsername || from.username;
+  await db.shop.update({ where: { id: shop.id }, data: { inviteToken: null, telegramUsername: contact } });
   await refreshApp();
   const a = await resolveActor(from.id);
   ctx.actor = a;
@@ -650,6 +647,10 @@ async function joinShop(ctx: MyContext, token: string) {
     bot.api.sendMessage(id, `✅ @${from.username} «${shop.name}» do'koniga sotuvchi bo'ldi.`).catch(() => {});
   }
   await ctx.reply(`✅ Siz «${shop.name}» do'koni sotuvchisi bo'ldingiz!`);
+  // Xaridorlar boshqa username'ga yozayotgan bo'lsa, yangi sotuvchi buni bilishi kerak
+  if (contact.toLowerCase() !== from.username.toLowerCase()) {
+    await ctx.reply(`ℹ️ Xaridorlar hozir @${contact} ga yozadi. O'zgartirish: 🏪 Do'kon → username tugmasi.`);
+  }
   return sendStart(ctx);
 }
 
@@ -662,7 +663,8 @@ bot.command("help", sendStart);
 
 bot.use(async (ctx, next) => {
   const text = ctx.message?.text;
-  if (text && (text.startsWith("/") || MENU_LABELS.has(text))) prompts.delete(ctx.from!.id);
+  // Rasm ham yangi ish boshlanganini bildiradi: keyin yozilgan telefon nomi username deb olinmasin
+  if (ctx.message?.photo || (text && (text.startsWith("/") || MENU_LABELS.has(text)))) prompts.delete(ctx.from!.id);
   await next();
 });
 

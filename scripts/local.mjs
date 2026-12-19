@@ -1,8 +1,8 @@
 // Saytni bitta buyruq bilan lokal ishga tushiradi: npm run local
 // PostgreSQL o'rnatish shart emas: papka ichida o'z bazasi (.local-db) ishga tushadi.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import EmbeddedPostgres from "embedded-postgres";
@@ -89,12 +89,30 @@ if (!existsSync(seededMarker)) {
 }
 
 const dev = process.env.LOCAL_DEV === "1"; // LOCAL_DEV=1 npm run local: tez ishlab chiqish rejimi
-// Eski (boshqa versiya) build qolgan bo'lsa, qayta yig'amiz: belgi fayli shu versiyada yig'ilganini bildiradi
-const buildMarker = join(root, ".next", "local-build-v2");
-if (!dev && !existsSync(buildMarker)) {
+// Kod yoki sozlama o'zgargan bo'lsa qayta yig'amiz: belgi faylida yig'ilgan manbalarning xeshi turadi
+function sourceHash() {
+  const hash = createHash("sha256");
+  const add = (path) => {
+    if (!existsSync(path)) return;
+    if (statSync(path).isDirectory()) {
+      for (const name of readdirSync(path).sort()) add(join(path, name));
+    } else {
+      hash.update(path).update(readFileSync(path));
+    }
+  };
+  ["src", "public", "prisma/schema.prisma", "next.config.ts", "tsconfig.json", "package-lock.json", ".env"].forEach((p) =>
+    add(join(root, p)),
+  );
+  for (const key of Object.keys(env).filter((k) => k.startsWith("NEXT_PUBLIC_")).sort()) hash.update(`${key}=${env[key]}`);
+  return hash.digest("hex");
+}
+
+const buildMarker = join(root, ".next", "local-build-hash");
+const wanted = dev ? "" : sourceHash();
+if (!dev && (!existsSync(buildMarker) || readFileSync(buildMarker, "utf8") !== wanted)) {
   rmSync(join(root, ".next"), { recursive: true, force: true });
-  run("Sayt yig'ilmoqda (bir marta, 1-2 daqiqa)", next, ["build"]);
-  writeFileSync(buildMarker, "ok");
+  run("Sayt yig'ilmoqda (1-2 daqiqa)", next, ["build"]);
+  writeFileSync(buildMarker, wanted);
 }
 
 console.log(`\nSayt tayyor: http://localhost:${PORT}`);
