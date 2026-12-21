@@ -56,8 +56,8 @@ export function TgInit() {
     if (!tg || !inTelegram()) return;
     tg.ready();
     tg.expand();
-    tg.setHeaderColor?.("#14298a");
-    tg.setBackgroundColor?.("#fbfcfe");
+    tg.setHeaderColor?.("#000000");
+    tg.setBackgroundColor?.("#ffffff");
     if (pathname === "/" && !sessionStorage.getItem("tg-start-done")) {
       sessionStorage.setItem("tg-start-done", "1");
       const target = startPath(tg.initDataUnsafe?.start_param);
@@ -91,12 +91,12 @@ export function TgInit() {
 
   if (!blocked) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-cobalt-deep p-8 text-center text-white">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink p-8 text-center text-white">
       <div>
         <p className="font-display text-2xl font-bold">Phone Bazaar</p>
         <p className="mt-3 text-white/80">Bu sahifa faqat Telegram ichida ochiladi.</p>
         {BOT && (
-          <a href={`https://t.me/${BOT}`} className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-semibold text-cobalt-deep">
+          <a href={`https://t.me/${BOT}`} className="mt-6 inline-block rounded-none bg-white px-6 py-3 font-semibold text-ink">
             Telegram&apos;da ochish
           </a>
         )}

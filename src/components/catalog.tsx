@@ -15,7 +15,7 @@ export function Catalog({ basePath, searchParams, shopId }: { basePath: string; 
   return (
     <>
       <div className="mt-4">
-        <Suspense fallback={<div className="h-12 rounded-2xl bg-porcelain" />}>
+        <Suspense fallback={<div className="h-12 rounded-none border border-ink bg-white" />}>
           <SearchBox basePath={basePath} />
         </Suspense>
       </div>
@@ -68,15 +68,15 @@ async function Results({ basePath, searchParams, shopId }: { basePath: string; s
       {filters.q && (
         <p className="mt-3 text-sm text-ink-soft">
           &laquo;{filters.q}&raquo;: {products.length} ta natija.{" "}
-          <Link href={href({ q: undefined })} replace className="font-semibold text-cobalt underline">Tozalash</Link>
+          <Link href={href({ q: undefined })} replace className="font-semibold text-ink underline">Tozalash</Link>
         </p>
       )}
 
       {products.length === 0 ? (
-        <div className="mt-8 rounded-3xl bg-porcelain p-8 text-center">
+        <div className="mt-8 rounded-none bg-porcelain p-8 text-center">
           <p className="font-semibold">Bunday telefon topilmadi.</p>
           <p className="mt-1 text-sm text-ink-soft">Boshqa brend yoki so&apos;zni sinab ko&apos;ring.</p>
-          <Link href={basePath} replace className="mt-4 inline-block font-semibold text-cobalt underline">Hammasini ko&apos;rsatish</Link>
+          <Link href={basePath} replace className="mt-4 inline-block font-semibold text-ink underline">Hammasini ko&apos;rsatish</Link>
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
@@ -96,8 +96,8 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       replace
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
-        active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink"
+      className={`flex h-10 shrink-0 items-center gap-1.5 rounded-none border px-4 text-sm font-semibold ${
+        active ? "border-ink bg-ink text-white" : "border-ink bg-white text-ink"
       }`}
     >
       {children}
@@ -112,7 +112,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
       replace
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`inline-flex h-10 shrink-0 items-center ${active ? "font-semibold text-ink underline decoration-cobalt decoration-2 underline-offset-4" : "text-ink-soft"}`}
+      className={`inline-flex h-10 shrink-0 items-center ${active ? "font-semibold text-ink underline decoration-ink decoration-2 underline-offset-4" : "text-ink-soft"}`}
     >
       {children}
     </Link>
@@ -124,7 +124,7 @@ function Skeleton() {
     <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i}>
-          <div className="aspect-[4/5] animate-pulse rounded-3xl bg-porcelain" />
+          <div className="aspect-[4/5] animate-pulse rounded-none bg-porcelain" />
           <div className="mt-3 h-4 w-2/3 rounded bg-porcelain" />
         </div>
       ))}

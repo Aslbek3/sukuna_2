@@ -29,7 +29,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#14298a",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Suspense>
           <TgInit />
         </Suspense>
-        <div className="mx-auto min-h-dvh max-w-md bg-[#fbfcfe] pb-24">{children}</div>
+        <div className="mx-auto min-h-dvh max-w-md bg-white pb-24">{children}</div>
         <Suspense>
           <TabBar />
         </Suspense>

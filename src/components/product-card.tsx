@@ -8,16 +8,16 @@ export function ProductCard({ product, showShop = true }: { product: Card; showS
   const discount = product.oldPrice && product.oldPrice > product.price;
   return (
     <Link href={`/phones/${product.slug}`} className="flex flex-col active:opacity-80">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-porcelain">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-none border border-ink bg-porcelain">
         <ProductImage src={product.images[0]} alt={product.name} className="h-full w-full p-4" />
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
           {product.condition === "USED" && (
-            <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-ink">Ishlatilgan</span>
+            <span className="rounded-none border border-ink bg-white px-2 py-0.5 text-xs font-semibold text-ink">Ishlatilgan</span>
           )}
-          {discount && <span className="rounded-full bg-saffron px-2 py-0.5 text-xs font-bold text-ink">Chegirma</span>}
+          {discount && <span className="rounded-none bg-ink px-2 py-0.5 text-xs font-bold text-white">Chegirma</span>}
         </div>
         {!inStock && (
-          <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-1 text-center text-xs font-semibold text-white">Tugagan</span>
+          <span className="absolute inset-x-0 bottom-0 bg-ink py-1 text-center text-xs font-semibold text-white">Tugagan</span>
         )}
       </div>
       <div className="mt-2 px-1">
@@ -26,7 +26,7 @@ export function ProductCard({ product, showShop = true }: { product: Card; showS
         <div className="mt-1.5">
           <Price value={product.price} old={product.oldPrice} />
         </div>
-        {showShop && <p className="mt-1 truncate text-xs text-turquoise">{product.shop.name}</p>}
+        {showShop && <p className="mt-1 truncate text-xs font-semibold text-ink">{product.shop.name}</p>}
       </div>
     </Link>
   );

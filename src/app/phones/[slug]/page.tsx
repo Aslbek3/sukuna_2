@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <main className="px-4 pt-4">
-      <Suspense fallback={<div className="aspect-square animate-pulse rounded-3xl bg-porcelain" />}>
+      <Suspense fallback={<div className="aspect-square animate-pulse rounded-none bg-porcelain" />}>
         <ProductDetails params={params} />
       </Suspense>
     </main>
@@ -62,12 +62,12 @@ async function ProductDetails({ params }: { params: Params }) {
       <div className="mt-4">
         <Price value={product.price} old={product.oldPrice} size="xl" />
       </div>
-      <p className={`mt-2 text-sm font-semibold ${inStock ? "text-turquoise" : "text-danger"}`}>
+      <p className={`mt-2 text-sm font-semibold ${inStock ? "text-ink" : "text-ink-soft line-through"}`}>
         {inStock ? "Sotuvda bor" : "Sotilgan"}
       </p>
 
-      <Link href={`/shop/${product.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-2xl border border-line p-3 active:bg-porcelain">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cobalt-deep font-display font-bold text-white">
+      <Link href={`/shop/${product.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-none border border-ink p-3 active:bg-porcelain">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-none bg-ink font-display font-bold text-white">
           {product.shop.name.slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
@@ -81,11 +81,11 @@ async function ProductDetails({ params }: { params: Params }) {
         {chat ? (
           <ChatButton href={chat} />
         ) : (
-          <p className="rounded-2xl bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
+          <p className="rounded-none bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
         )}
       </div>
 
-      <dl className="mt-6 divide-y divide-line border-y border-line">
+      <dl className="mt-6 divide-y divide-line border-y border-ink">
         {specs
           .filter(([, v]) => v)
           .map(([k, v]) => (

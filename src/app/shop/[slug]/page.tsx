@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function ShopPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   return (
     <main className="px-4 pt-5">
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-3xl bg-porcelain" />}>
+      <Suspense fallback={<div className="h-24 animate-pulse rounded-none bg-porcelain" />}>
         <ShopBody params={params} searchParams={searchParams} />
       </Suspense>
     </main>
