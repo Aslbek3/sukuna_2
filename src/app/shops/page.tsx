@@ -26,8 +26,8 @@ async function ShopList() {
     <ul className="mt-5 flex flex-col gap-3">
       {shops.map((s) => (
         <li key={s.id}>
-          <Link href={`/shop/${s.slug}`} className="flex items-center gap-4 rounded-none border border-ink bg-white p-4 active:bg-porcelain">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-none bg-ink font-display text-xl font-bold text-white">
+          <Link href={`/shop/${s.slug}`} className="flex items-center gap-4 rounded-none border border-ink bg-paper p-4 active:bg-porcelain">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-none bg-ink font-display text-xl font-bold text-paper">
               {s.name.slice(0, 1).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">

@@ -15,7 +15,7 @@ export function Catalog({ basePath, searchParams, shopId }: { basePath: string; 
   return (
     <>
       <div className="mt-4">
-        <Suspense fallback={<div className="h-12 rounded-none border border-ink bg-white" />}>
+        <Suspense fallback={<div className="h-12 rounded-none border border-ink bg-paper" />}>
           <SearchBox basePath={basePath} />
         </Suspense>
       </div>
@@ -97,7 +97,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       scroll={false}
       aria-current={active ? "page" : undefined}
       className={`flex h-10 shrink-0 items-center gap-1.5 rounded-none border px-4 text-sm font-semibold ${
-        active ? "border-ink bg-ink text-white" : "border-ink bg-white text-ink"
+        active ? "border-ink bg-ink text-paper" : "border-ink bg-paper text-ink"
       }`}
     >
       {children}

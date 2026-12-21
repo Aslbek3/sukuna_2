@@ -67,7 +67,7 @@ async function ProductDetails({ params }: { params: Params }) {
       </p>
 
       <Link href={`/shop/${product.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-none border border-ink p-3 active:bg-porcelain">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-none bg-ink font-display font-bold text-white">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-none bg-ink font-display font-bold text-paper">
           {product.shop.name.slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">

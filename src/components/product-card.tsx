@@ -12,12 +12,12 @@ export function ProductCard({ product, showShop = true }: { product: Card; showS
         <ProductImage src={product.images[0]} alt={product.name} className="h-full w-full p-4" />
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
           {product.condition === "USED" && (
-            <span className="rounded-none border border-ink bg-white px-2 py-0.5 text-xs font-semibold text-ink">Ishlatilgan</span>
+            <span className="rounded-none border border-ink bg-paper px-2 py-0.5 text-xs font-semibold text-ink">Ishlatilgan</span>
           )}
-          {discount && <span className="rounded-none bg-ink px-2 py-0.5 text-xs font-bold text-white">Chegirma</span>}
+          {discount && <span className="rounded-none bg-ink px-2 py-0.5 text-xs font-bold text-paper">Chegirma</span>}
         </div>
         {!inStock && (
-          <span className="absolute inset-x-0 bottom-0 bg-ink py-1 text-center text-xs font-semibold text-white">Tugagan</span>
+          <span className="absolute inset-x-0 bottom-0 bg-ink py-1 text-center text-xs font-semibold text-paper">Tugagan</span>
         )}
       </div>
       <div className="mt-2 px-1">

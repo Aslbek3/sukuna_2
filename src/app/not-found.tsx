@@ -5,7 +5,7 @@ export default function NotFound() {
     <main className="px-6 py-24 text-center">
       <h1 className="font-display text-2xl font-bold">Topilmadi</h1>
       <p className="mt-3 text-ink-soft">Bu telefon sotuvdan olingan yoki manzil noto&apos;g&apos;ri.</p>
-      <Link href="/" className="mt-6 inline-block rounded-none bg-ink px-6 py-3 font-semibold text-white">
+      <Link href="/" className="mt-6 inline-block rounded-none bg-ink px-6 py-3 font-semibold text-paper">
         Telefonlarga qaytish
       </Link>
     </main>
