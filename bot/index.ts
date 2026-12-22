@@ -108,6 +108,13 @@ async function setGlobalChannel(on: boolean) {
   });
 }
 
+// Kanalga e'lonni yoqadi/o'chiradi, yangi holatni qaytaradi (pastki panel tugmasi va Boshqaruv ichidagi tugma ikkalasi ham shuni ishlatadi)
+async function toggleChannel() {
+  const on = await globalChannelOn();
+  await setGlobalChannel(!on);
+  return !on;
+}
+
 // Aloqa username'i (xaridor shunga yozadi): sozlama, bo'lmasa telefon egasining username'i
 async function contactFor(seller: { username: string | null }) {
   return (await getContactUsername(db)) ?? seller.username;
@@ -153,17 +160,25 @@ function getPrompt(uid: number) {
 
 // Menyu tugmasi yoki buyruq bosilsa, kutilayotgan javob (nom, username, narx, tavsif) bekor bo'ladi:
 // aks holda keyingi oddiy matn (masalan qidiruv) noto'g'ri qabul qilinadi.
-const MENU = { add: "➕ Yangi telefon", list: "📋 Ro'yxat", admin: "⚙️ Boshqaruv", app: "🛍 Mini App", help: "ℹ️ Yordam" };
+const MENU = {
+  add: "➕ Yangi telefon",
+  list: "📋 Ro'yxat",
+  admin: "⚙️ Boshqaruv",
+  channel: "📣 Kanalga e'lon",
+  contact: "✉️ Aloqa",
+  app: "🛍 Mini App",
+  help: "ℹ️ Yordam",
+};
 const MENU_LABELS = new Set(Object.values(MENU));
 const CANCEL = "❌ Bekor qilish";
 
 const SKIP = "w:skip";
 
-// Xabar yozish maydoni ostidagi doimiy panel: buyruqlarni yozish shart emas
+// Xabar yozish maydoni ostidagi doimiy panel: faqat xodim uchun (xaridorda Mini App tugmasi endi matn ostida, inline)
 function menuFor(a: Actor) {
+  if (!isStaff(a)) return undefined;
   const kb = new Keyboard();
-  if (!isStaff(a)) return miniAppHttps ? kb.webApp("🛍 Telefonlarni ko'rish", miniAppHttps).resized().persistent() : undefined;
-  kb.text(MENU.add).text(MENU.list).row().text(MENU.admin).text(MENU.help);
+  kb.text(MENU.add).text(MENU.list).row().text(MENU.admin).text(MENU.help).row().text(MENU.channel).text(MENU.contact);
   // Panel tugmasidan to'g'ridan-to'g'ri ochilsa, Telegram kimligini bermaydi va Admin bo'limi chiqmaydi.
   // Shuning uchun bu oddiy tugma: bot javobida Mini App'ni ochadigan tugma yuboradi.
   if (miniAppHttps) kb.row().text(MENU.app);
@@ -581,6 +596,15 @@ async function showAdminPanel(ctx: MyContext, edit = false) {
   else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
 }
 
+// Boshqaruv ichidagi tugma va pastki panel tugmasi (✉️ Aloqa) ikkalasi ham shuni ishlatadi
+async function promptContactUsername(ctx: MyContext) {
+  setPrompt(ctx.from!.id, { kind: "contactUsername" });
+  await ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).", {
+    parse_mode: "HTML",
+    reply_markup: new InlineKeyboard().text(CANCEL, "pr:cancel"),
+  });
+}
+
 // ---------- Bot ----------
 
 // Turli odamlarning xabarlari parallel bajariladi (biri rasm yuklayotganda boshqalar kutmaydi),
@@ -618,7 +642,9 @@ function helpFor(a: Actor) {
     "",
     "➕ <b>Yangi telefon</b> yoki /yangi: rasm, nom, narx va boshqalarni so'rayman",
     "📋 <b>Ro'yxat</b> yoki /royxat: narx va tavsifni o'zgartirish, sotildi deb belgilash yoki o'chirish",
-    "⚙️ <b>Boshqaruv</b>: kanalga e'lon va xaridorlar yozadigan username",
+    "⚙️ <b>Boshqaruv</b>: joriy holatni ko'rish",
+    "📣 <b>Kanalga e'lon</b>: yoqish/o'chirish",
+    "✉️ <b>Aloqa</b>: xaridorlar yozadigan username'ni o'zgartirish",
     "🔎 Telefon nomini yozsangiz, qidirib beraman",
     "🛍 <b>Mini App</b>: xaridorlar ko'radigan ro'yxat va Admin bo'limi",
     "❌ <b>Bekor qilish</b> yoki /bekor: joriy ishni bekor qilish",
@@ -628,7 +654,9 @@ function helpFor(a: Actor) {
 async function sendStart(ctx: MyContext) {
   const a = ctx.actor;
   if (a.kind === "buyer") {
-    return ctx.reply(helpFor(a), { reply_markup: menuFor(a) });
+    // Pastki panelda emas, xabar matni ostida (inline) tugma: Mini App shu yerdan ham to'g'ridan-to'g'ri ochiladi
+    const kb = miniAppHttps ? new InlineKeyboard().webApp("🛍 Telefonlarni ko'rish", miniAppHttps) : undefined;
+    return ctx.reply(helpFor(a), { reply_markup: kb });
   }
   return ctx.reply(helpFor(a), { parse_mode: "HTML", reply_markup: menuFor(a) });
 }
@@ -704,24 +732,28 @@ bot.callbackQuery("pr:cancel", async (ctx) => {
 
 bot.hears(MENU.admin, (ctx) => (ctx.actor.kind === "super" ? showAdminPanel(ctx) : undefined));
 
+// Pastki paneldan to'g'ridan-to'g'ri: avval Boshqaruv ochib, keyin ichki tugmani bosish shart emas
+bot.hears(MENU.channel, async (ctx) => {
+  if (ctx.actor.kind !== "super") return;
+  const newState = await toggleChannel();
+  await ctx.reply(newState ? "✅ Kanalga e'lon yoqildi." : "⛔ Kanalga e'lon o'chirildi.");
+  await showAdminPanel(ctx);
+});
+bot.hears(MENU.contact, (ctx) => (ctx.actor.kind === "super" ? promptContactUsername(ctx) : undefined));
+
 // ----- Sotuvchi tugmalari -----
 
 bot.callbackQuery("ad:ch", async (ctx) => {
   if (ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
-  const on = await globalChannelOn();
-  await setGlobalChannel(!on);
-  await ctx.answerCallbackQuery({ text: !on ? "Kanalga e'lon yoqildi" : "Kanalga e'lon o'chirildi" });
+  const newState = await toggleChannel();
+  await ctx.answerCallbackQuery({ text: newState ? "Kanalga e'lon yoqildi" : "Kanalga e'lon o'chirildi" });
   await showAdminPanel(ctx, true);
 });
 
 bot.callbackQuery("ad:un", async (ctx) => {
   if (ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   await ctx.answerCallbackQuery();
-  setPrompt(ctx.from.id, { kind: "contactUsername" });
-  await ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).", {
-    parse_mode: "HTML",
-    reply_markup: new InlineKeyboard().text(CANCEL, "pr:cancel"),
-  });
+  await promptContactUsername(ctx);
 });
 
 // Fayl ko'rinishidagi rasmni kanalga rasm qilib qayta yuborib bo'lmaydi: oddiy rasm qilib yuborishni so'raymiz
