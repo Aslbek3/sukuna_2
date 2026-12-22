@@ -42,15 +42,25 @@ function baseWhere(filters: ProductFilters): Prisma.ProductWhereInput {
   return where;
 }
 
-export const PAGE_SIZE = 24;
+// Manzildagi (?q=&brand=...) qiymatlardan filtr: noto'g'ri qiymatlar tashlab yuboriladi
+export function parseFilters(raw: Partial<Record<keyof ProductFilters, string | null>>): ProductFilters {
+  return {
+    q: raw.q?.trim() || undefined,
+    brand: raw.brand || undefined,
+    sort: (["new", "cheap", "expensive"] as const).find((s) => s === raw.sort),
+    condition: (["NEW", "USED"] as const).find((c) => c === raw.condition),
+  };
+}
 
-// Bitta sahifa. Mavjud bo'lmagan sahifa so'ralsa (masalan telefonlar kamaygan), oxirgisi qaytadi
-export async function getProducts(filters: ProductFilters = {}, requestedPage = 1) {
+const PAGE_SIZE = 24;
+
+// Ro'yxat qismlab beriladi: birinchi qism sahifa bilan, keyingilari pastga surilganda (/api/products)
+export async function getProducts(filters: ProductFilters = {}, page = 1) {
   "use cache";
   cacheTag("products");
   cacheLife("hours");
 
-  // id: narxi yoki sanasi bir xil telefonlar sahifalar orasida takrorlanmasin va tushib qolmasin
+  // id: narxi yoki sanasi bir xil telefonlar qismlar orasida takrorlanmasin va tushib qolmasin
   const orderBy: Prisma.ProductOrderByWithRelationInput[] =
     filters.sort === "cheap"
       ? [{ price: "asc" }, { id: "desc" }]
@@ -59,17 +69,11 @@ export async function getProducts(filters: ProductFilters = {}, requestedPage = 
         : [{ stock: "desc" }, { createdAt: "desc" }, { id: "desc" }];
 
   const where = baseWhere(filters);
-  const total = await db.product.count({ where });
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(Math.max(1, requestedPage), pages);
-  const products = await db.product.findMany({
-    where,
-    orderBy,
-    select: cardSelect,
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
-  });
-  return { products, total, page, pages };
+  const [total, products] = await Promise.all([
+    db.product.count({ where }),
+    db.product.findMany({ where, orderBy, select: cardSelect, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+  ]);
+  return { products, total, hasMore: page * PAGE_SIZE < total };
 }
 
 export async function getBrands() {

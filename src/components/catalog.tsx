@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { getBrands, getProducts, type ProductFilters } from "@/lib/products";
+import { getBrands, getProducts, parseFilters } from "@/lib/products";
+import { MoreProducts } from "./more-products";
 import { ProductCard } from "./product-card";
 import { SearchBox } from "./search-box";
 
@@ -28,20 +29,10 @@ export function Catalog({ basePath, searchParams }: { basePath: string; searchPa
 
 async function Results({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
   const sp = await searchParams;
-  const filters: ProductFilters = {
-    q: one(sp.q)?.trim() || undefined,
-    brand: one(sp.brand) || undefined,
-    sort: (["new", "cheap", "expensive"] as const).find((s) => s === one(sp.sort)),
-    condition: (["NEW", "USED"] as const).find((c) => c === one(sp.condition)),
-  };
-  const requested = Number(one(sp.page));
-  const [{ products, total, page, pages }, brands] = await Promise.all([
-    getProducts(filters, Number.isSafeInteger(requested) ? requested : 1),
-    getBrands(),
-  ]);
+  const filters = parseFilters({ q: one(sp.q), brand: one(sp.brand), sort: one(sp.sort), condition: one(sp.condition) });
+  const [{ products, total, hasMore }, brands] = await Promise.all([getProducts(filters), getBrands()]);
 
-  // Filtr o'zgarsa, sahifa raqami tushib qoladi: yangi ro'yxat birinchi sahifadan boshlanadi
-  const href = (patch: Partial<Record<"q" | "brand" | "sort" | "condition" | "page", string | undefined>>) => {
+  const href = (patch: Partial<Record<"q" | "brand" | "sort" | "condition", string | undefined>>) => {
     const next = new URLSearchParams();
     const merged = { q: filters.q, brand: filters.brand, sort: filters.sort, condition: filters.condition, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) next.set(k, v);
@@ -87,17 +78,8 @@ async function Results({ basePath, searchParams }: { basePath: string; searchPar
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
+          {hasMore && <MoreProducts key={href({})} query={href({}).split("?")[1] ?? ""} shown={products.map((p) => p.id)} />}
         </div>
-      )}
-
-      {pages > 1 && (
-        <nav aria-label="Sahifalar" className="mt-8 flex items-center justify-between gap-3">
-          <PageLink href={page > 1 ? href({ page: page > 2 ? String(page - 1) : undefined }) : null}>Oldingi</PageLink>
-          <span className="text-sm text-ink-soft" aria-current="page">
-            {page} / {pages}
-          </span>
-          <PageLink href={page < pages ? href({ page: String(page + 1) }) : null}>Keyingi</PageLink>
-        </nav>
       )}
     </>
   );
@@ -114,17 +96,6 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
         active ? "bg-accent text-on-accent" : "pop bg-porcelain text-ink"
       }`}
     >
-      {children}
-    </Link>
-  );
-}
-
-// href yo'q bo'lsa (birinchi yoki oxirgi sahifa), tugma o'chiq ko'rinadi
-function PageLink({ href, children }: { href: string | null; children: React.ReactNode }) {
-  const look = "pop flex h-11 min-w-28 items-center justify-center rounded-full bg-porcelain px-5 text-sm font-bold";
-  if (!href) return <span aria-disabled="true" className={`${look} opacity-40`}>{children}</span>;
-  return (
-    <Link href={href} replace className={`${look} text-ink active:opacity-80`}>
       {children}
     </Link>
   );

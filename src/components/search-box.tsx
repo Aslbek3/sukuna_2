@@ -14,7 +14,6 @@ export function SearchBox({ basePath }: { basePath: string }) {
         const next = new URLSearchParams(params.toString());
         if (q) next.set("q", q);
         else next.delete("q");
-        next.delete("page"); // yangi qidiruv birinchi sahifadan boshlanadi
         const s = next.toString();
         router.replace(s ? `${basePath}?${s}` : basePath, { scroll: false });
       }}
