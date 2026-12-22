@@ -27,6 +27,9 @@ model Member {
   role           Role     @default(SELLER)
   // Telegram username (@ belgisiz): xaridorlar shu orqali yozadi
   username       String?
+  // Telegram'dagi oxirgi ma'lum username ("" = yo'q edi, null = hali tekshirilmagan). username shundan olingan bo'lsa,
+  // sotuvchi Telegram'da almashtirganda u ham yangilanadi; qo'lda boshqasi yozilgan bo'lsa, tegilmaydi
+  telegramUsername String?
   // Mini App va kanal e'lonida ko'rinadigan nom
   name           String?
   // Shu sotuvchi telefonlari kanalga e'lon qilinsinmi (umumiy tugma ham yoqilgan bo'lishi kerak)

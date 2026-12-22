@@ -1,55 +1,4 @@
-// Kanal e'loni matni va kiritilgan qiymatlarni tahlil qilish (Telegram'ga bog'liq emas, alohida sinash mumkin)
-import { formatPrice, conditionLabels } from "../src/lib/format";
-
-export type AdFields = {
-  name: string;
-  brand: string;
-  price: number;
-  storage?: string | null;
-  color?: string | null;
-  condition: "NEW" | "USED";
-  description?: string | null;
-};
-
-export function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-// Telegram rasm izohi 1024 belgidan oshmasligi kerak (HTML teglarsiz hisoblanadi)
-const CAPTION_LIMIT = 1024;
-
-export function buildCaption(
-  p: AdFields,
-  opts: { sellerName?: string | null; appUrl?: string | null; sellerUsername?: string | null; sold?: boolean } = {},
-) {
-  const head: string[] = [];
-  if (opts.sold) head.push("❌ <b>SOTILDI</b>", "");
-  head.push(`📱 <b>${escapeHtml(p.name)}</b>`);
-  const specs = [
-    p.storage ? `💾 ${escapeHtml(p.storage)}` : null,
-    p.color ? `🎨 ${escapeHtml(p.color)}` : null,
-    `✨ ${conditionLabels[p.condition]}`,
-  ].filter(Boolean);
-  head.push(specs.join("  ·  "));
-  head.push(`💰 <b>${formatPrice(p.price)} so'm</b>`);
-  if (opts.sellerName) head.push(`👤 Sotuvchi: <b>${escapeHtml(opts.sellerName)}</b>`);
-
-  const tail: string[] = [];
-  if (opts.appUrl) tail.push(`📲 <a href="${escapeHtml(opts.appUrl)}">Mini App'da ko'rish</a>`);
-  if (opts.sellerUsername && !opts.sold) tail.push(`✉️ Yozish: @${escapeHtml(opts.sellerUsername)}`);
-
-  const plainLength = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt);/g, "x").length;
-  const fixed = [...head, "", ...tail].join("\n");
-  let description = (p.description ?? "").trim();
-  if (description) {
-    const room = CAPTION_LIMIT - plainLength(fixed) - 4;
-    if (room < 20) description = "";
-    else if (description.length > room) description = description.slice(0, room - 1).trimEnd() + "…";
-  }
-  return [...head, ...(description ? ["", escapeHtml(description)] : []), ...(tail.length ? ["", ...tail] : [])].join(
-    "\n",
-  );
-}
+// Kiritilgan qiymatlarni tahlil qilish (Telegram'ga bog'liq emas, alohida sinash mumkin)
 
 // "12 500 000", "12.500.000", "12500000 so'm", "12,5 mln", "850 ming" -> so'mda butun son
 export function parsePrice(input: string): number | null {
@@ -97,4 +46,18 @@ export function imageIdFromUrl(url: string): string | null {
 export function parseUsername(input: string): string | null {
   const v = input.trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
   return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v) ? v : null;
+}
+
+const sameUsername = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+// Sotuvchi Telegram'da username'ini almashtirsa, bazadagisini ham yangilash kerakmi?
+// stored: xaridorlar yozadigan username; seen: Telegram'dagi oxirgi ma'lum username ("" = yo'q edi, null = hali tekshirilmagan);
+// current: Telegram'dagi hozirgi username ("" = yo'q).
+// "follow": stored Telegram'dan olingan edi, demak yangisiga almashadi. "keep": qo'lda kiritilgan yoki o'zgarmagan.
+// "ask": stored qo'lda kiritilganmi yoki eskirganmi bilib bo'lmaydi, sotuvchidan so'raladi.
+export function usernameChange(stored: string, seen: string | null, current: string): "follow" | "keep" | "ask" {
+  if (sameUsername(stored, current)) return "keep";
+  if (seen === null) return stored ? "ask" : "follow";
+  if (sameUsername(seen, current)) return "keep";
+  return sameUsername(stored, seen) ? "follow" : "keep";
 }

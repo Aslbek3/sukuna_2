@@ -7,7 +7,7 @@ Tizim ikki qismdan iborat: **Mini App** (xaridorlar ko'radi, saytga hech kim kir
 | Rol | Kim | Nima qila oladi |
 | --- | --- | --- |
 | **Superadmin** | `TELEGRAM_ADMIN_IDS` dagi odamlar | Sotuvchi havolasini beradi, sotuvchini o'chiradi/qayta yoqadi, umumiy kanal tugmasini boshqaradi, istalgan sotuvchi nomidan telefon qo'shadi |
-| **Sotuvchi** | Havola orqali qo'shilgan odam | Faqat o'z telefonlarini qo'shadi, sotildi/o'chirish, profil (nom, Telegram username, kanal tugmasi) |
+| **Sotuvchi** | Havola orqali qo'shilgan odam | Faqat o'z telefonlarini qo'shadi, narx va tavsifni o'zgartirish, sotildi/o'chirish, profil (nom, Telegram username, kanal tugmasi) |
 | **Xaridor** | Boshqa hamma | Botda faqat Mini App tugmasi, Mini App'da ko'radi va sotuvchiga yozadi |
 
 Do'konlar yo'q: har telefon bevosita sotuvchiga bog'lanadi, xaridor shu sotuvchining Telegram username'iga yozadi.
@@ -22,6 +22,10 @@ Do'konlar yo'q: har telefon bevosita sotuvchiga bog'lanadi, xaridor shu sotuvchi
 6. Superadmin sotuvchini **⚙️ Boshqaruv** ro'yxatidan ochib, o'chirishi mumkin: sotuvchi botga kira olmaydi va telefonlari Mini App'da yashiriladi (qayta yoqsa, qaytadi).
 
 Eski do'konlardan ko'chirilgan sotuvchilar (hali botga kirmagan) ro'yxatda ko'rinadi: superadmin ularning nomi va username'ini tahrirlay oladi va ular nomidan telefon qo'sha oladi.
+
+Superadmin huquqi faqat `TELEGRAM_ADMIN_IDS` dan olinadi: ID ro'yxatdan olib tashlanib, bot va Mini App qayta ishga tushirilsa, huquq ham yo'qoladi.
+
+Sotuvchi Telegram username'ini almashtirsa, bot buni o'zi payqab (har soatda va sotuvchi botga yozganda) Mini App va kanal e'lonlarini yangilaydi. Profilda qo'lda boshqa username yozilgan bo'lsa, unga tegmaydi.
 
 ## Kanalga e'lon: yoqish va o'chirish
 
@@ -69,7 +73,7 @@ Mini App uchun domen/subdomen va **https** (Nginx + Let's Encrypt) kerak, Telegr
 | Tugma / buyruq | Kimga | Nima qiladi |
 | --- | --- | --- |
 | ➕ Yangi telefon, `/yangi` | sotuvchi, superadmin | Rasm → nom → brend → narx → xotira → rang → holat → tavsif → ko'rib chiqish → **E'lon qilish** (superadmin avval sotuvchini tanlaydi) |
-| 📋 Ro'yxat, `/royxat` | sotuvchi (o'zining), superadmin (hammasi) | Oxirgi 20 ta telefon: **Sotildi**, **Yana sotuvda**, **O'chirish** |
+| 📋 Ro'yxat, `/royxat` | sotuvchi (o'zining), superadmin (hammasi) | Oxirgi 20 ta telefon: **Narxini o'zgartirish**, **Tavsifini o'zgartirish**, **Sotildi**, **Yana sotuvda**, **O'chirish** (kanal e'loni ham yangilanadi) |
 | 👤 Profil | sotuvchi, superadmin | Nom, Telegram username, kanalga e'lon tugmasi |
 | ⚙️ Boshqaruv | superadmin | Umumiy kanal tugmasi, sotuvchilar ro'yxati, yangi sotuvchi havolasi |
 | 🛍 Mini App | hamma | Mini App'ni ochadi |
