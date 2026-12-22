@@ -22,7 +22,7 @@ export function ChatButton({ href, label = "Sotuvchiga yozish" }: { href: string
           tg.openTelegramLink(href);
         }
       }}
-      className="flex h-14 w-full items-center justify-center gap-2 rounded-none bg-ink text-base font-semibold text-paper active:bg-ink-soft"
+      className="flex h-14 w-full items-center justify-center gap-2 pop rounded-2xl bg-accent text-base font-bold text-on-accent active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
     >
       {plane}
       {label}

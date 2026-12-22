@@ -1,20 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #ffffff;
+  --paper: #fff6e8;
   --ink: #000000;
   --ink-soft: #595959;
-  --porcelain: #f0f0f0;
+  --porcelain: #ffffff;
   --line: #cfcfcf;
+  --accent: #ff5a1f;
+  --on-accent: #ffffff;
+  --sun: #ffd23f;
+  --tint-1: #ffd9c9;
+  --tint-2: #d5f2e0;
+  --tint-3: #fff0b8;
+  --tint-4: #d6e6ff;
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --paper: #000000;
+  --paper: #14100d;
   --ink: #ffffff;
   --ink-soft: #a3a3a3;
-  --porcelain: #1a1a1a;
+  --porcelain: #211b16;
   --line: #3a3a3a;
+  --accent: #ff7a45;
+  --on-accent: #000000;
+  --sun: #ffd23f;
+  --tint-1: #4a2a1d;
+  --tint-2: #1f3a2b;
+  --tint-3: #453b14;
+  --tint-4: #1d2f4d;
   color-scheme: dark;
 }
 
@@ -24,6 +38,13 @@ html[data-theme="dark"] {
   --color-ink-soft: var(--ink-soft);
   --color-porcelain: var(--porcelain);
   --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-sun: var(--sun);
+  --color-tint-1: var(--tint-1);
+  --color-tint-2: var(--tint-2);
+  --color-tint-3: var(--tint-3);
+  --color-tint-4: var(--tint-4);
 
   --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -56,4 +77,10 @@ body {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Qalin chiziq va siljigan soya: kartalar, tugmalar, qidiruv */
+.pop {
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
 }

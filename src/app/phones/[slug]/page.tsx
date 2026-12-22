@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <main className="px-4 pt-4">
-      <Suspense fallback={<div className="aspect-square animate-pulse rounded-none bg-porcelain" />}>
+      <Suspense fallback={<div className="aspect-square animate-pulse rounded-3xl bg-porcelain" />}>
         <ProductDetails params={params} />
       </Suspense>
     </main>
@@ -59,15 +59,15 @@ async function ProductDetails({ params }: { params: Params }) {
           .join(", ")}
       </p>
 
-      <div className="mt-4">
+      <div className="pop mt-4 inline-block rounded-xl bg-sun px-3 py-1 text-black">
         <Price value={product.price} old={product.oldPrice} size="xl" />
       </div>
       <p className={`mt-2 text-sm font-semibold ${inStock ? "text-ink" : "text-ink-soft line-through"}`}>
         {inStock ? "Sotuvda bor" : "Sotilgan"}
       </p>
 
-      <Link href={`/shop/${product.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-none border border-ink p-3 active:bg-porcelain">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-none bg-ink font-display font-bold text-paper">
+      <Link href={`/shop/${product.shop.slug}`} className="mt-4 flex items-center gap-3 pop rounded-2xl bg-porcelain p-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent font-display font-bold text-on-accent">
           {product.shop.name.slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
@@ -81,11 +81,11 @@ async function ProductDetails({ params }: { params: Params }) {
         {chat ? (
           <ChatButton href={chat} />
         ) : (
-          <p className="rounded-none bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
+          <p className="rounded-2xl bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
         )}
       </div>
 
-      <dl className="mt-6 divide-y divide-line border-y border-ink">
+      <dl className="mt-6 divide-y divide-line border-y-2 border-ink">
         {specs
           .filter(([, v]) => v)
           .map(([k, v]) => (
@@ -107,8 +107,8 @@ async function ProductDetails({ params }: { params: Params }) {
         <section className="mt-10">
           <h2 className="font-display text-base font-bold tracking-tight">Shu do&apos;kondan yana</h2>
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
-            {related.map((p) => (
-              <ProductCard key={p.id} product={p} showShop={false} />
+            {related.map((p, i) => (
+              <ProductCard key={p.id} product={p} showShop={false} index={i} />
             ))}
           </div>
         </section>

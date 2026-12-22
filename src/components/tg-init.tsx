@@ -98,7 +98,7 @@ export function TgInit() {
         <p className="font-display text-2xl font-bold">Phone Bazaar</p>
         <p className="mt-3 text-paper/80">Bu sahifa faqat Telegram ichida ochiladi.</p>
         {BOT && (
-          <a href={`https://t.me/${BOT}`} className="mt-6 inline-block rounded-none bg-paper px-6 py-3 font-semibold text-ink">
+          <a href={`https://t.me/${BOT}`} className="mt-6 inline-block rounded-2xl bg-paper px-6 py-3 font-semibold text-ink">
             Telegram&apos;da ochish
           </a>
         )}

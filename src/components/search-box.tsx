@@ -26,7 +26,7 @@ export function SearchBox({ basePath }: { basePath: string }) {
         enterKeyHint="search"
         defaultValue={params.get("q") ?? ""}
         placeholder="iPhone 15, Galaxy S24, Redmi…"
-        className="h-12 w-full rounded-none border border-ink bg-paper px-4 text-base placeholder:text-ink-soft/70 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-ink"
+        className="pop h-12 w-full rounded-2xl bg-porcelain px-4 text-base placeholder:text-ink-soft/70 focus:outline-none"
       />
     </form>
   );
