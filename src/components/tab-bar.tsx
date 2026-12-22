@@ -22,7 +22,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="Asosiy menyu"
-      className="pop fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[26rem] gap-1 rounded-full bg-porcelain p-1.5"
+      className="pop glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[26rem] gap-1 rounded-full p-1.5"
     >
       {(isAdmin ? [...tabs, adminTab] : tabs).map((t) => {
         const active = t.match(pathname);

@@ -14,7 +14,7 @@ export function ProductCard({ product }: { product: Card }) {
         </div>
         <div className="absolute left-4 top-4 flex flex-col items-start gap-1">
           {product.condition === "USED" && (
-            <span className="rounded-lg bg-porcelain px-2 py-0.5 text-xs font-bold text-accent">Ishlatilgan</span>
+            <span className="rounded-lg bg-bar px-2 py-0.5 text-xs font-bold text-accent">Ishlatilgan</span>
           )}
           {discount && <span className="rounded-lg bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">Chegirma</span>}
         </div>

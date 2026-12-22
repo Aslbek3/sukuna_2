@@ -31,8 +31,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f3fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f0fd" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b12" },
   ],
 };
 
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <TgInit />
         </Suspense>
         {/* Telefonda bitta ustun; planshet va kompyuterda kengayadi. env(): iPhone yonboshlaganda kamera kesigi matnni yopmasin */}
-        <div className="mx-auto min-h-dvh max-w-6xl bg-paper pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">{children}</div>
+        <div className="mx-auto min-h-dvh max-w-6xl pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">{children}</div>
         <Suspense>
           <TabBar />
         </Suspense>
