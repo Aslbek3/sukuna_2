@@ -27,6 +27,11 @@ Mini App → Admin → Sozlamalar → «Bo'lib to'lash shartlari»: har muddat (
 
 Bo'lib to'lash har telefon uchun ixtiyoriy va boshida o'chiq. Yoqish: yangi telefon qo'shganda bot so'raydi (shartlar kiritilgan bo'lsa), keyin esa botdagi 📋 Ro'yxat yoki Admin → Telefonlar orqali. Hisoblagich faqat hisoblaydi, to'lov qabul qilmaydi.
 
+## Bir vaqtda ishlash va qayta ishga tushish
+
+- Turli odamlarning xabarlari parallel bajariladi: bir admin rasm yuklayotganda boshqalar kutmaydi. Bitta odamning xabarlari esa yuborilgan tartibda bajariladi.
+- Boshlangan, hali joylanmagan e'lon bazada (`BotDraft`) saqlanadi. Bot qayta ishga tushsa, suhbat to'xtagan joyidan davom etadi. Joylash paytida uzilgan bo'lsa, bot «Joylash» tugmasini qayta yuboradi. 7 kundan eski chala e'lon o'chiriladi.
+
 ## Kanalga e'lon: yoqish va o'chirish
 
 Kanalga e'lon: ⚙️ Boshqaruv → «Kanalga e'lonni yoqish/o'chirish». O'chiq bo'lsa, telefon baribir Mini App'ga qo'shiladi, faqat kanalga e'lon qilinmaydi. Avval tushgan e'lonlar «Sotildi» va «O'chirish» da baribir yangilanadi.
@@ -65,13 +70,17 @@ Mini App uchun domen/subdomen va **https** (Nginx + Let's Encrypt) kerak, Telegr
 
 ## 4. Botdan foydalanish
 
+Tugmalar xabar yozish maydoni ostidagi panelda turadi. E'lon to'ldirilayotganda panelda faqat «❌ Bekor qilish» qoladi, tugagach asosiy panel qaytadi. Panel ko'rinmasa, `/start` yuboring.
+
 | Tugma / buyruq | Kimga | Nima qiladi |
 | --- | --- | --- |
 | ➕ Yangi telefon, `/yangi` | superadmin | Rasm → nom → brend → narx → xotira → rang → holat → tavsif → bo'lib to'lash → ko'rib chiqish → **E'lon qilish** |
 | 📋 Ro'yxat, `/royxat` | superadmin | Oxirgi 20 ta telefon: **Narxini o'zgartirish**, **Tavsifini o'zgartirish**, **Bo'lib to'lashni yoqish/o'chirish**, **Sotildi**, **Yana sotuvda**, **O'chirish** (kanal e'loni ham yangilanadi) |
 | ⚙️ Boshqaruv | superadmin | Kanalga e'lon tugmasi, aloqa username'i |
-| 🛍 Mini App | hamma | Mini App'ni ochadi |
+| 🛍 Mini App | superadmin | Mini App'ni (Admin bo'limi bilan) ochadigan tugma yuboradi |
+| 🛍 Telefonlarni ko'rish | xaridor | Mini App'ni ochadi |
+| ℹ️ Yordam, `/help` | superadmin | Qisqa yo'riqnoma |
 | Telefon nomini yozish | superadmin | Shu nom bo'yicha qidiradi |
-| `/bekor` | superadmin | Joriy ishni bekor qiladi |
+| ❌ Bekor qilish, `/bekor` | superadmin | Joriy ishni bekor qiladi |
 
 Rasmlar 1–10 ta, albom qilib yuborsa ham bo'ladi (oddiy rasm qilib, fayl emas). Narx: `12 500 000`, `12500000`, `12,5 mln` yoki `850 ming`. Albomli e'longa Telegram tugma qo'yishga ruxsat bermaydi, shuning uchun havolalar matnda bo'ladi.
