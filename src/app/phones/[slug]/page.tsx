@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <main className="px-4 pt-4">
-      <Suspense fallback={<div className="aspect-square animate-pulse rounded-xl bg-porcelain" />}>
+      <Suspense fallback={<div className="aspect-square animate-pulse rounded-xl bg-porcelain md:w-1/2" />}>
         <ProductDetails params={params} />
       </Suspense>
     </main>
@@ -49,52 +49,58 @@ async function ProductDetails({ params }: { params: Params }) {
 
   return (
     <>
-      <Gallery images={product.images} name={product.name} />
+      {/* Keng ekranda: chapda rasm, o'ngda narx, tugma va ma'lumotlar */}
+      <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
+        <Gallery images={product.images} name={product.name} />
 
-      <h1 className="mt-5 font-display text-xl font-bold leading-tight tracking-tight">{product.name}</h1>
-      <p className="mt-1 text-sm text-ink-soft">
-        {[product.storage, product.ram && `${product.ram} RAM`, product.color, conditionLabels[product.condition]]
-          .filter(Boolean)
-          .join(", ")}
-      </p>
+        <div>
+          <h1 className="mt-5 md:mt-0 font-display text-xl font-bold leading-tight tracking-tight">{product.name}</h1>
+          <p className="mt-1 text-sm text-ink-soft">
+            {[product.storage, product.ram && `${product.ram} RAM`, product.color, conditionLabels[product.condition]]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
 
-      <div className="mt-4">
-        <Price value={product.price} old={product.oldPrice} size="xl" />
-      </div>
-      <p className={`mt-2 text-sm font-semibold ${inStock ? "text-ink" : "text-ink-soft line-through"}`}>
-        {inStock ? "Sotuvda bor" : "Sotilgan"}
-      </p>
+          <div className="mt-4">
+            <Price value={product.price} old={product.oldPrice} size="xl" />
+          </div>
+          <p className={`mt-2 text-sm font-semibold ${inStock ? "text-ink" : "text-ink-soft line-through"}`}>
+            {inStock ? "Sotuvda bor" : "Sotilgan"}
+          </p>
 
-      <div className="mt-4">
-        {chat ? (
-          <ChatButton href={chat} />
-        ) : (
-          <p className="rounded-xl bg-porcelain p-4 text-sm text-ink-soft">Aloqa manzili hali kiritilmagan.</p>
-        )}
-      </div>
+          <div className="mt-4">
+            {chat ? (
+              <ChatButton href={chat} />
+            ) : (
+              <p className="rounded-xl bg-porcelain p-4 text-sm text-ink-soft">Aloqa manzili hali kiritilmagan.</p>
+            )}
+          </div>
 
-      <dl className="mt-6 pop divide-y divide-line rounded-3xl bg-porcelain px-4">
-        {specs
-          .filter(([, v]) => v)
-          .map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-4 py-3 text-sm">
-              <dt className="text-ink-soft">{k}</dt>
-              <dd className="text-right font-semibold">{v}</dd>
+          <dl className="mt-6 pop divide-y divide-line rounded-3xl bg-porcelain px-4">
+            {specs
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 py-3 text-sm">
+                  <dt className="text-ink-soft">{k}</dt>
+                  <dd className="text-right font-semibold">{v}</dd>
+                </div>
+              ))}
+          </dl>
+
+          {product.description && (
+            <div className="mt-6">
+              <h2 className="font-semibold">Tavsif</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{product.description}</p>
             </div>
-          ))}
-      </dl>
+          )}
 
-      {product.description && (
-        <div className="mt-6">
-          <h2 className="font-semibold">Tavsif</h2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{product.description}</p>
         </div>
-      )}
+      </div>
 
       {related.length > 0 && (
         <section className="mt-10">
           <h2 className="font-display text-base font-bold tracking-tight">O&apos;xshash telefonlar</h2>
-          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
+          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

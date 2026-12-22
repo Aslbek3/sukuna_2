@@ -65,7 +65,7 @@ export function AdminApp() {
 
       {tab === "stats" && (
         <section className="mt-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Stat label="Sotuvda" value={data.stats.active} />
             <Stat label="Sotilgan" value={data.stats.sold} />
             <Stat label="Yashirin" value={data.stats.hidden} />
@@ -79,9 +79,9 @@ export function AdminApp() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Telefon qidirish"
-            className="h-12 w-full rounded-2xl pop bg-porcelain px-3 text-base"
+            className="h-12 w-full sm:max-w-md rounded-2xl pop bg-porcelain px-3 text-base"
           />
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.phones.map((p) => (
               <li key={p.id} className="pop rounded-2xl bg-porcelain p-3">
                 <p className="font-semibold">{p.name}</p>
@@ -148,7 +148,7 @@ function ContactEditor({ initial, onSave }: { initial: string; onSave: (u: strin
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Telegram username (masalan: aslbek)"
-        className="mt-2 h-12 w-full rounded-2xl pop bg-porcelain px-3 text-base"
+        className="mt-2 h-12 w-full sm:max-w-md rounded-2xl pop bg-porcelain px-3 text-base"
       />
       {value && !valid && <p className="mt-1 text-xs text-ink-soft">5–32 ta harf, raqam yoki _ bo&apos;lishi kerak.</p>}
       {valid && clean !== initial && (

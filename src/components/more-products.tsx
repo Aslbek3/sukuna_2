@@ -48,7 +48,7 @@ export function MoreProducts({ query, shown }: { query: string; shown: string[] 
         <ProductCard key={p.id} product={p} />
       ))}
       {state !== "end" && (
-        <div ref={sentinel} className="col-span-2 min-h-6 text-center text-sm text-ink-soft">
+        <div ref={sentinel} className="col-span-full min-h-6 text-center text-sm text-ink-soft">
           {state === "error" ? (
             <button onClick={() => setState("idle")} className="h-11 font-semibold text-ink underline">
               Yuklab bo&apos;lmadi. Qayta urinish

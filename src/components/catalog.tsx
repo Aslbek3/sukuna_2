@@ -42,7 +42,7 @@ async function Results({ basePath, searchParams }: { basePath: string; searchPar
 
   return (
     <>
-      <div className="-mx-4 mt-3 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-1" aria-label="Brendlar">
+      <div className="-mx-4 mt-3 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-1 sm:flex-wrap" aria-label="Brendlar">
         <Chip href={href({ brand: undefined })} active={!filters.brand}>Hammasi</Chip>
         {brands.map((b) => (
           <Chip key={b.brand} href={href({ brand: b.brand })} active={filters.brand?.toLowerCase() === b.brand.toLowerCase()}>
@@ -50,7 +50,7 @@ async function Results({ basePath, searchParams }: { basePath: string; searchPar
           </Chip>
         ))}
       </div>
-      <div className="-mx-4 mt-1 flex gap-4 no-scrollbar overflow-x-auto px-4 text-sm">
+      <div className="-mx-4 mt-1 flex gap-4 no-scrollbar overflow-x-auto px-4 text-sm sm:flex-wrap">
         <Pill href={href({ condition: undefined })} active={!filters.condition}>Barchasi</Pill>
         <Pill href={href({ condition: "NEW" })} active={filters.condition === "NEW"}>Yangi</Pill>
         <Pill href={href({ condition: "USED" })} active={filters.condition === "USED"}>Ishlatilgan</Pill>
@@ -74,7 +74,7 @@ async function Results({ basePath, searchParams }: { basePath: string; searchPar
           <Link href={basePath} replace className="mt-4 inline-block font-semibold text-ink underline">Hammasini ko&apos;rsatish</Link>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5">
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
@@ -117,7 +117,7 @@ function Pill({ href, active, children }: { href: string; active: boolean; child
 
 function Skeleton() {
   return (
-    <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6">
+    <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i}>
           <div className="aspect-[4/5] animate-pulse rounded-3xl bg-porcelain" />
