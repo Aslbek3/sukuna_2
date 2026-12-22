@@ -45,3 +45,6 @@ next-env.d.ts
 
 # lokal baza (npm run local)
 /.local-db
+
+# bazadan zaxira nusxalar (deploy/backup.sh) — GitHub'ga chiqmasin
+/backups
