@@ -34,6 +34,6 @@ npm run dev
 ## Eslatmalar
 
 - Mini App Telegram tashqarisida ochilsa, «Telegram'da ochish» ekrani chiqadi (lokal/dev rejimidan tashqari). Ma'lumotlar ochiq, shuning uchun bu faqat qulaylik uchun to'siq.
-- Rasmlar bazada saqlanadi (bot yuklaydi, `/api/images/[id]` orqali beriladi).
+- Rasmlar bazada saqlanadi (bot yuklaydi, `/api/images/[id]` orqali beriladi). Ekranda `next/image` tayyorlagan kichik nusxa ko'rinadi, nusxalar `.next/cache/images` da keshlanadi.
 - Admin panel yo'q: hammasi bot orqali boshqariladi. Mini App ichidagi boshqaruv keyingi bosqichda.
 Mini App'da superadmin uchun `/admin` bo'limi bor (telefonlar, aloqa username'i, kanal, statistika): Admin tabi faqat TELEGRAM_ADMIN_IDS dagilarga ko'rinadi.

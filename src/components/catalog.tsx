@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { getBrands, getProducts, type ProductFilters } from "@/lib/products";
+import { getBrands, getProducts, parseFilters } from "@/lib/products";
+import { MoreProducts } from "./more-products";
 import { ProductCard } from "./product-card";
 import { SearchBox } from "./search-box";
 
@@ -28,13 +29,8 @@ export function Catalog({ basePath, searchParams }: { basePath: string; searchPa
 
 async function Results({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
   const sp = await searchParams;
-  const filters: ProductFilters = {
-    q: one(sp.q)?.trim() || undefined,
-    brand: one(sp.brand) || undefined,
-    sort: (["new", "cheap", "expensive"] as const).find((s) => s === one(sp.sort)),
-    condition: (["NEW", "USED"] as const).find((c) => c === one(sp.condition)),
-  };
-  const [products, brands] = await Promise.all([getProducts(filters), getBrands()]);
+  const filters = parseFilters({ q: one(sp.q), brand: one(sp.brand), sort: one(sp.sort), condition: one(sp.condition) });
+  const [{ products, total, hasMore }, brands] = await Promise.all([getProducts(filters), getBrands()]);
 
   const href = (patch: Partial<Record<"q" | "brand" | "sort" | "condition", string | undefined>>) => {
     const next = new URLSearchParams();
@@ -66,7 +62,7 @@ async function Results({ basePath, searchParams }: { basePath: string; searchPar
 
       {filters.q && (
         <p className="mt-3 text-sm text-ink-soft">
-          &laquo;{filters.q}&raquo;: {products.length} ta natija.{" "}
+          &laquo;{filters.q}&raquo;: {total} ta natija.{" "}
           <Link href={href({ q: undefined })} replace className="font-semibold text-ink underline">Tozalash</Link>
         </p>
       )}
@@ -82,6 +78,7 @@ async function Results({ basePath, searchParams }: { basePath: string; searchPar
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
+          {hasMore && <MoreProducts key={href({})} query={href({}).split("?")[1] ?? ""} shown={products.map((p) => p.id)} />}
         </div>
       )}
     </>

@@ -8,7 +8,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
   return (
     <div>
       <div className="media-bg aspect-square overflow-hidden rounded-[2rem]">
-        <ProductImage src={images[active]} alt={name} className="h-full w-full p-6" />
+        <ProductImage src={images[active]} alt={name} sizes="(max-width: 448px) 100vw, 448px" eager className="h-full w-full p-6" />
       </div>
       {images.length > 1 && (
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
@@ -20,7 +20,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
               aria-pressed={i === active}
               className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-porcelain ${i === active ? "border-accent" : "border-transparent"}`}
             >
-              <ProductImage src={src} alt="" className="h-full w-full p-1.5" />
+              <ProductImage src={src} alt="" sizes="64px" className="h-full w-full p-1.5" />
             </button>
           ))}
         </div>
