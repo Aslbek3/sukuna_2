@@ -23,10 +23,10 @@ export function InstallmentEditor({ initial, onSave }: { initial: InstallmentTer
   return (
     <div className="mt-6 sm:max-w-md">
       <p className="text-sm">
-        Bo&apos;lib to&apos;lash hisoblagichi: <b>{initial.length ? "ko'rinadi" : "ko'rinmaydi (muddat kiritilmagan)"}</b>
+        Bo&apos;lib to&apos;lash shartlari: <b>{initial.length ? "kiritilgan" : "kiritilmagan"}</b>
       </p>
       <p className="mt-1 text-xs text-ink-soft">
-        Ustama butun muddat uchun, boshlang&apos;ich to&apos;lovdan keyin qolgan summaga qo&apos;shiladi. Ustamasiz bo&apos;lsa, 0 yozing.
+        Hisob faqat «Telefonlar» bo&apos;limida bo&apos;lib to&apos;lash yoqilgan telefonlarda chiqadi. Ustama butun muddat uchun, boshlang&apos;ich to&apos;lovdan keyin qolgan summaga qo&apos;shiladi. Ustamasiz bo&apos;lsa, 0 yozing.
       </p>
       <ul className="mt-2 space-y-3">
         {rows.map((r) => (

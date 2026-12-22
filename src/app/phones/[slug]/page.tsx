@@ -77,7 +77,7 @@ async function ProductDetails({ params }: { params: Params }) {
             )}
           </div>
 
-          {inStock && terms.length > 0 && <InstallmentCalculator price={product.price} terms={terms} />}
+          {inStock && product.installment && terms.length > 0 && <InstallmentCalculator price={product.price} terms={terms} />}
 
           <dl className="mt-6 pop divide-y divide-line rounded-3xl bg-porcelain px-4">
             {specs

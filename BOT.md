@@ -23,7 +23,9 @@ Superadmin huquqi faqat `TELEGRAM_ADMIN_IDS` dan olinadi: ID ro'yxatdan olib tas
 
 ## Bo'lib to'lash hisoblagichi
 
-Mini App → Admin → Sozlamalar → «Bo'lib to'lash hisoblagichi»: har muddat (oy) uchun ustama foizini kiriting. Hisoblagich sotuvdagi har telefon sahifasida chiqadi va faqat hisoblaydi, to'lov qabul qilmaydi. Muddat kiritilmagan bo'lsa, ko'rinmaydi.
+Mini App → Admin → Sozlamalar → «Bo'lib to'lash shartlari»: har muddat (oy) uchun ustama foizini kiriting. Bu shartlar bo'lib to'lash yoqilgan hamma telefonga bir xil.
+
+Bo'lib to'lash har telefon uchun ixtiyoriy va boshida o'chiq. Yoqish: yangi telefon qo'shganda bot so'raydi (shartlar kiritilgan bo'lsa), keyin esa botdagi 📋 Ro'yxat yoki Admin → Telefonlar orqali. Hisoblagich faqat hisoblaydi, to'lov qabul qilmaydi.
 
 ## Kanalga e'lon: yoqish va o'chirish
 
@@ -65,8 +67,8 @@ Mini App uchun domen/subdomen va **https** (Nginx + Let's Encrypt) kerak, Telegr
 
 | Tugma / buyruq | Kimga | Nima qiladi |
 | --- | --- | --- |
-| ➕ Yangi telefon, `/yangi` | superadmin | Rasm → nom → brend → narx → xotira → rang → holat → tavsif → ko'rib chiqish → **E'lon qilish** |
-| 📋 Ro'yxat, `/royxat` | superadmin | Oxirgi 20 ta telefon: **Narxini o'zgartirish**, **Tavsifini o'zgartirish**, **Sotildi**, **Yana sotuvda**, **O'chirish** (kanal e'loni ham yangilanadi) |
+| ➕ Yangi telefon, `/yangi` | superadmin | Rasm → nom → brend → narx → xotira → rang → holat → tavsif → bo'lib to'lash → ko'rib chiqish → **E'lon qilish** |
+| 📋 Ro'yxat, `/royxat` | superadmin | Oxirgi 20 ta telefon: **Narxini o'zgartirish**, **Tavsifini o'zgartirish**, **Bo'lib to'lashni yoqish/o'chirish**, **Sotildi**, **Yana sotuvda**, **O'chirish** (kanal e'loni ham yangilanadi) |
 | ⚙️ Boshqaruv | superadmin | Kanalga e'lon tugmasi, aloqa username'i |
 | 🛍 Mini App | hamma | Mini App'ni ochadi |
 | Telefon nomini yozish | superadmin | Shu nom bo'yicha qidiradi |

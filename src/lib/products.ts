@@ -104,7 +104,7 @@ export async function getProductBySlug(slug: string) {
   return { ...product, contact };
 }
 
-// Bo'lib to'lash shartlari hamma telefon uchun bitta (admin panelda o'zgartiriladi)
+// Bo'lib to'lash shartlari: yoqilgan telefonlar uchun bitta (admin panelda o'zgartiriladi)
 export async function getInstallments() {
   "use cache";
   cacheTag("products");

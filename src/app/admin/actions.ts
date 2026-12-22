@@ -15,7 +15,7 @@ export type AdminData = {
   channelOn: boolean;
   contact: string;
   installments: InstallmentTerm[];
-  phones: { id: string; name: string; price: number; stock: number; active: boolean }[];
+  phones: { id: string; name: string; price: number; stock: number; active: boolean; installment: boolean }[];
 };
 
 export async function checkAdmin(initData: string) {
@@ -33,7 +33,7 @@ export async function loadAdmin(initData: string, q: string): Promise<AdminData 
         : {},
       orderBy: { createdAt: "desc" },
       take: 60,
-      select: { id: true, name: true, price: true, stock: true, active: true },
+      select: { id: true, name: true, price: true, stock: true, active: true, installment: true },
     }),
     db.setting.findUnique({ where: { key: CHANNEL_KEY } }),
     getContactUsername(db),
@@ -69,6 +69,13 @@ export async function setSold(initData: string, id: string, sold: boolean) {
 export async function setHidden(initData: string, id: string, hidden: boolean) {
   if (!verifyAdmin(initData)) return false;
   await db.product.update({ where: { id }, data: { active: !hidden } });
+  refresh();
+  return true;
+}
+
+export async function setInstallment(initData: string, id: string, on: boolean) {
+  if (!verifyAdmin(initData)) return false;
+  await db.product.update({ where: { id }, data: { installment: on } });
   refresh();
   return true;
 }

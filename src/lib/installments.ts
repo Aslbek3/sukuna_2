@@ -1,5 +1,5 @@
 // Bo'lib to'lash hisoblagichi: shartlar Setting jadvalida (admin panelda o'zgartiriladi).
-// Shart kiritilmagan bo'lsa, hisoblagich telefon sahifasida ko'rinmaydi.
+// Hisoblagich faqat bo'lib to'lash yoqilgan telefonda (Product.installment) va shart kiritilgan bo'lsa ko'rinadi.
 export const INSTALLMENTS_KEY = "installmentTerms";
 
 export const MAX_TERMS = 6;

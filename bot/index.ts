@@ -10,6 +10,7 @@ import { slugify } from "../src/lib/slug";
 import { formatPrice, conditionLabels } from "../src/lib/format";
 import { buildCaption, channelButtons, escapeHtml, miniAppLink, type AdFields } from "../src/lib/channel-post";
 import { getContactUsername, CONTACT_KEY } from "../src/lib/contact";
+import { getInstallmentTerms } from "../src/lib/installments";
 import { guessBrand, imageIdFromUrl, parsePrice, parseUsername } from "./text";
 
 // ---------- Sozlamalar (.env) ----------
@@ -123,8 +124,8 @@ async function channelAllowed() {
 
 // ---------- Yangi telefon qo'shish suhbati ----------
 
-type Step = "photos" | "name" | "brand" | "price" | "storage" | "color" | "condition" | "description" | "confirm";
-const ORDER: Step[] = ["photos", "name", "brand", "price", "storage", "color", "condition", "description", "confirm"];
+type Step = "photos" | "name" | "brand" | "price" | "storage" | "color" | "condition" | "description" | "installment" | "confirm";
+const ORDER: Step[] = ["photos", "name", "brand", "price", "storage", "color", "condition", "description", "installment", "confirm"];
 
 type Draft = {
   step: Step;
@@ -137,6 +138,7 @@ type Draft = {
   color?: string | null;
   condition?: "NEW" | "USED";
   description?: string | null;
+  installment?: boolean;
   photoTimer?: ReturnType<typeof setTimeout>;
   publishing?: boolean;
   productId?: string; // bazaga yozilgan bo'lsa: "Qayta urinish" yangisini yaratmaydi
@@ -246,6 +248,15 @@ async function ask(ctx: MyContext, d: Draft) {
     case "description":
       kb.text("⏭ O'tkazib yuborish", SKIP);
       return ctx.reply("📝 Qo'shimcha ma'lumot yozing (batareya holati, komplekt, kafolat va h.k.).", { reply_markup: kb });
+    case "installment":
+      // Shartlar kiritilmagan bo'lsa so'ramaymiz: hisoblagich baribir ko'rinmaydi
+      if (!(await getInstallmentTerms(db)).length) {
+        if (d.editing) await ctx.reply("Avval Mini App → Admin → Sozlamalar bo'limida bo'lib to'lash muddati va foizini kiriting.");
+        advance(d);
+        return ask(ctx, d);
+      }
+      kb.text("✅ Ha", "w:inst:yes").text("Yo'q", "w:inst:no");
+      return ctx.reply("💳 Bu telefon bo'lib to'lashga ham beriladimi?", { reply_markup: kb });
     case "confirm":
       return showPreview(ctx, d);
   }
@@ -264,7 +275,7 @@ async function showPreview(ctx: MyContext, d: Draft) {
     .text("❌ Bekor qilish", "w:cancel");
   const toChannel = (await channelAllowed()) ? "Kanalga ham tushadi." : "Kanalga tushmaydi (o'chirilgan).";
   await ctx.replyWithPhoto(d.photos[0], { caption, parse_mode: "HTML" });
-  return ctx.reply(`Mini App'ga shunday joylanadi (${d.photos.length} ta rasm bilan). ${toChannel} Tasdiqlaysizmi?`, {
+  return ctx.reply(`Mini App'ga shunday joylanadi (${d.photos.length} ta rasm bilan). ${toChannel}${d.installment ? " 💳 Bo'lib to'lash bor." : ""} Tasdiqlaysizmi?`, {
     reply_markup: kb,
   });
 }
@@ -425,6 +436,7 @@ async function publish(ctx: MyContext, d: Draft) {
           color: d.color ?? null,
           condition: d.condition ?? "NEW",
           description: d.description ?? "",
+          installment: d.installment ?? false,
           stock: 1,
           images: imageIds.map((id) => `/api/images/${id}`),
         },
@@ -516,6 +528,7 @@ function productCard(p: ProductWithSeller) {
     [p.storage, p.color, conditionLabels[p.condition]].filter(Boolean).map((s) => escapeHtml(s!)).join(" · "),
     `💰 ${formatPrice(p.price)} so'm`,
     state,
+    p.installment ? "💳 Bo'lib to'lash bor" : "💳 Bo'lib to'lash yo'q",
     p.telegramMessageIds.length ? "📣 Kanalda e'lon bor" : "📣 Kanalda e'lon yo'q",
   ];
   const link = productLink(p.slug);
@@ -525,6 +538,7 @@ function productCard(p: ProductWithSeller) {
   else kb.text("🔄 Yana sotuvda", `back:${p.id}`);
   kb.text("🗑 O'chirish", `del:${p.id}`);
   kb.row().text("💰 Narxini o'zgartirish", `ed:price:${p.id}`).text("📝 Tavsifini o'zgartirish", `ed:desc:${p.id}`);
+  kb.row().text(p.installment ? "💳 Bo'lib to'lashni o'chirish" : "💳 Bo'lib to'lashni yoqish", `inst:${p.installment ? "off" : "on"}:${p.id}`);
   return { text: lines.join("\n"), kb };
 }
 
@@ -707,7 +721,7 @@ bot.callbackQuery("w:photos-done", async (ctx) => {
 });
 
 // Tugma orqali javoblar
-bot.callbackQuery(/^w:(skip|brand:.+|storage:.+|cond:(NEW|USED))$/, async (ctx) => {
+bot.callbackQuery(/^w:(skip|brand:.+|storage:.+|cond:(NEW|USED)|inst:(yes|no))$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   const d = drafts.get(ctx.from.id);
   if (!d) return ctx.reply("Bu tugma eskirgan. Yangi telefon: /yangi");
@@ -721,6 +735,7 @@ bot.callbackQuery(/^w:(skip|brand:.+|storage:.+|cond:(NEW|USED))$/, async (ctx) 
   } else if (kind === "brand" && d.step === "brand") d.brand = value;
   else if (kind === "storage" && d.step === "storage") d.storage = value;
   else if (kind === "cond" && d.step === "condition") d.condition = value as "NEW" | "USED";
+  else if (kind === "inst" && d.step === "installment") d.installment = value === "yes";
   else return;
   await ctx.editMessageReplyMarkup().catch(() => {});
   advance(d);
@@ -741,11 +756,12 @@ bot.callbackQuery("w:edit", async (ctx) => {
     .text("Holati", "w:f:condition")
     .row()
     .text("Tavsif", "w:f:description")
-    .text("Rasmlar", "w:f:photos");
+    .text("Rasmlar", "w:f:photos")
+    .text("Bo'lib to'lash", "w:f:installment");
   await ctx.editMessageText("Nimani o'zgartiramiz?", { reply_markup: kb });
 });
 
-bot.callbackQuery(/^w:f:(name|brand|price|storage|color|condition|description|photos)$/, async (ctx) => {
+bot.callbackQuery(/^w:f:(name|brand|price|storage|color|condition|description|photos|installment)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
   const d = drafts.get(ctx.from.id);
   if (!d || d.step !== "confirm") return;
@@ -854,6 +870,8 @@ bot.on("message:text", async (ctx) => {
       if (text.length > 3000) return ctx.reply("Tavsif 3000 belgidan oshmasin.");
       d.description = text;
       break;
+    case "installment":
+      return ctx.reply("Tugmalardan birini bosing: Ha yoki Yo'q.");
     case "confirm":
       return ctx.reply("Yuqoridagi tugmalardan birini bosing: E'lon qilish, Tahrirlash yoki Bekor qilish.");
   }
@@ -914,6 +932,21 @@ bot.callbackQuery(/^(sold|back):(.+)$/, async (ctx) => {
         ? "✅ Mini App'da yangilandi. ⚠️ Kanal e'lonini tahrirlab bo'lmadi."
         : "✅ Mini App'da yangilandi.";
   await editCard(ctx, p, note);
+});
+
+bot.callbackQuery(/^inst:(on|off):(.+)$/, async (ctx) => {
+  const on = ctx.match[1] === "on";
+  const existing = await loadProduct(ctx, ctx.match[2]);
+  if (!existing) return ctx.answerCallbackQuery({ text: "Topilmadi yoki ruxsat yo'q" });
+  const p = await db.product.update({ where: { id: existing.id }, data: { installment: on }, include: { seller: true } });
+  await ctx.answerCallbackQuery({ text: on ? "Bo'lib to'lash yoqildi" : "Bo'lib to'lash o'chirildi" });
+  await refreshApp();
+  const noTerms = on && !(await getInstallmentTerms(db)).length;
+  await editCard(
+    ctx,
+    p,
+    noTerms ? "⚠️ Hisob ko'rinishi uchun Mini App → Admin → Sozlamalar bo'limida muddat va foizlarni kiriting." : "✅ Mini App'da yangilandi.",
+  );
 });
 
 bot.callbackQuery(/^del:(.+)$/, async (ctx) => {
