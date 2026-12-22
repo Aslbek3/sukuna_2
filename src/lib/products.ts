@@ -42,19 +42,34 @@ function baseWhere(filters: ProductFilters): Prisma.ProductWhereInput {
   return where;
 }
 
-export async function getProducts(filters: ProductFilters = {}) {
+export const PAGE_SIZE = 24;
+
+// Bitta sahifa. Mavjud bo'lmagan sahifa so'ralsa (masalan telefonlar kamaygan), oxirgisi qaytadi
+export async function getProducts(filters: ProductFilters = {}, requestedPage = 1) {
   "use cache";
   cacheTag("products");
   cacheLife("hours");
 
+  // id: narxi yoki sanasi bir xil telefonlar sahifalar orasida takrorlanmasin va tushib qolmasin
   const orderBy: Prisma.ProductOrderByWithRelationInput[] =
     filters.sort === "cheap"
-      ? [{ price: "asc" }]
+      ? [{ price: "asc" }, { id: "desc" }]
       : filters.sort === "expensive"
-        ? [{ price: "desc" }]
-        : [{ stock: "desc" }, { createdAt: "desc" }];
+        ? [{ price: "desc" }, { id: "desc" }]
+        : [{ stock: "desc" }, { createdAt: "desc" }, { id: "desc" }];
 
-  return db.product.findMany({ where: baseWhere(filters), orderBy, select: cardSelect, take: 120 });
+  const where = baseWhere(filters);
+  const total = await db.product.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(1, requestedPage), pages);
+  const products = await db.product.findMany({
+    where,
+    orderBy,
+    select: cardSelect,
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+  return { products, total, page, pages };
 }
 
 export async function getBrands() {

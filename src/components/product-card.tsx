@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: Card }) {
     <Link href={`/phones/${product.slug}`} className="flex flex-col active:opacity-80">
       <div className="pop relative overflow-hidden rounded-3xl bg-porcelain p-2">
         <div className="media-bg aspect-[4/5] overflow-hidden rounded-2xl">
-          <ProductImage src={product.images[0]} alt={product.name} className="h-full w-full p-4" />
+          <ProductImage src={product.images[0]} alt={product.name} sizes="(max-width: 448px) 45vw, 200px" className="h-full w-full p-4" />
         </div>
         <div className="absolute left-4 top-4 flex flex-col items-start gap-1">
           {product.condition === "USED" && (

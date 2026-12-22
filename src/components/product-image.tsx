@@ -1,4 +1,19 @@
-export function ProductImage({ src, alt, className = "" }: { src?: string; alt: string; className?: string }) {
+import Image from "next/image";
+
+// sizes: rasm ekranda egallaydigan kenglik. Brauzer shunga mos kichik nusxani tanlaydi
+export function ProductImage({
+  src,
+  alt,
+  sizes,
+  eager = false,
+  className = "",
+}: {
+  src?: string;
+  alt: string;
+  sizes: string;
+  eager?: boolean;
+  className?: string;
+}) {
   if (!src) {
     return (
       <div className={`grid place-items-center text-ink-soft/40 ${className}`} role="img" aria-label={alt}>
@@ -9,6 +24,15 @@ export function ProductImage({ src, alt, className = "" }: { src?: string; alt: 
       </div>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" className={`object-contain ${className}`} />;
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={800}
+      height={1000}
+      sizes={sizes}
+      loading={eager ? "eager" : "lazy"}
+      className={`object-contain ${className}`}
+    />
+  );
 }
