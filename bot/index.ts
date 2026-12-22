@@ -1,8 +1,7 @@
-// Telegram bot: sotuvchilar telefon qo'shadi -> Mini App'ga joylanadi va (yoqilgan bo'lsa) umumiy kanalga e'lon tushadi.
+// Telegram bot: superadmin telefon qo'shadi -> Mini App'ga joylanadi va (yoqilgan bo'lsa) umumiy kanalga e'lon tushadi.
 // Xaridorlar botda faqat Mini App tugmasini ko'radi.
 // Ishga tushirish: npm run bot  (long polling, alohida jarayon)
 import "dotenv/config";
-import { randomBytes } from "node:crypto";
 import { Bot, InlineKeyboard, Keyboard, GrammyError, type Context } from "grammy";
 import type { InputMediaPhoto, Message } from "grammy/types";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -10,7 +9,8 @@ import { PrismaClient, type Product, type Member } from "../src/generated/prisma
 import { slugify } from "../src/lib/slug";
 import { formatPrice, conditionLabels } from "../src/lib/format";
 import { buildCaption, channelButtons, escapeHtml, miniAppLink, type AdFields } from "../src/lib/channel-post";
-import { guessBrand, imageIdFromUrl, parsePrice, parseUsername, usernameChange } from "./text";
+import { getContactUsername, CONTACT_KEY } from "../src/lib/contact";
+import { guessBrand, imageIdFromUrl, parsePrice, parseUsername } from "./text";
 
 // ---------- Sozlamalar (.env) ----------
 
@@ -44,35 +44,24 @@ const API_ROOT = (process.env.TELEGRAM_API_ROOT || "https://api.telegram.org").r
 
 const MAX_PHOTOS = 10;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const CHANNEL_SETTING_KEY = "channelPosting"; // "off" bo'lsa, hamma sotuvchilar uchun kanalga e'lon o'chiq
+const CHANNEL_SETTING_KEY = "channelPosting"; // "off" bo'lsa, kanalga e'lon o'chiq
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 // ---------- Rollar ----------
 
-type Actor =
-  | { kind: "super"; id: number }
-  | { kind: "seller"; id: number; member: Member }
-  | { kind: "buyer"; id: number };
+type Actor = { kind: "super"; id: number } | { kind: "buyer"; id: number };
 type MyContext = Context & { actor: Actor };
-type Staff = Exclude<Actor, { kind: "buyer" }>;
+type Staff = Extract<Actor, { kind: "super" }>;
 
 const bot = new Bot<MyContext>(TOKEN, { client: { apiRoot: API_ROOT } });
 
-const findMember = (id: number) => db.member.findUnique({ where: { telegramId: BigInt(id) } });
-
-// Superadmin huquqi faqat TELEGRAM_ADMIN_IDS dan keladi. Bazadagi SUPERADMIN roli huquq bermaydi:
-// aks holda ro'yxatdan olib tashlangan odam superadmin bo'lib qolaverardi.
-function actorFor(id: number, m: Member | null): Actor {
-  if (SUPERADMIN_IDS.has(id)) return { kind: "super", id };
-  if (m && m.role === "SELLER" && m.active && id > 0) return { kind: "seller", id, member: m };
-  return { kind: "buyer", id };
+// Superadmin huquqi faqat TELEGRAM_ADMIN_IDS dan keladi. Boshqa hamma xaridor.
+function actorFor(id: number): Actor {
+  return SUPERADMIN_IDS.has(id) ? { kind: "super", id } : { kind: "buyer", id };
 }
 
-const isStaff = (a: Actor): a is Staff => a.kind !== "buyer";
-
-// Sotuvchi faqat o'zining narsasini boshqara oladi, superadmin hammasini
-const canManage = (a: Actor, sellerId: bigint) => a.kind === "super" || (a.kind === "seller" && a.member.telegramId === sellerId);
+const isStaff = (a: Actor): a is Staff => a.kind === "super";
 
 // Superadmin ham telefon egasi bo'la olishi uchun Member qatori (birinchi marta kerak bo'lganda yaratiladi)
 async function ensureSelf(ctx: MyContext) {
@@ -114,20 +103,32 @@ async function setGlobalChannel(on: boolean) {
   });
 }
 
-// Shu sotuvchi telefoni kanalga chiqadimi: kanal berilgan + umumiy tugma + sotuvchi tugmasi
-async function channelAllowed(seller: Member) {
-  return !!CHANNEL_ID && seller.postToChannel && (await globalChannelOn());
+// Aloqa username'i (xaridor shunga yozadi): sozlama, bo'lmasa telefon egasining username'i
+async function contactFor(seller: { username: string | null }) {
+  return (await getContactUsername(db)) ?? seller.username;
+}
+
+async function setContact(username: string) {
+  await db.setting.upsert({
+    where: { key: CONTACT_KEY },
+    update: { value: username },
+    create: { key: CONTACT_KEY, value: username },
+  });
+}
+
+// Kanal berilgan va umumiy tugma yoqilgan bo'lsa, telefon kanalga ham chiqadi
+async function channelAllowed() {
+  return !!CHANNEL_ID && (await globalChannelOn());
 }
 
 // ---------- Yangi telefon qo'shish suhbati ----------
 
-type Step = "seller" | "photos" | "name" | "brand" | "price" | "storage" | "color" | "condition" | "description" | "confirm";
-const ORDER: Step[] = ["seller", "photos", "name", "brand", "price", "storage", "color", "condition", "description", "confirm"];
+type Step = "photos" | "name" | "brand" | "price" | "storage" | "color" | "condition" | "description" | "confirm";
+const ORDER: Step[] = ["photos", "name", "brand", "price", "storage", "color", "condition", "description", "confirm"];
 
 type Draft = {
   step: Step;
   editing: boolean; // bitta maydonni tahrirlayapti: javobdan keyin tasdiqlashga qaytadi
-  sellerId?: string; // Member.telegramId (matn ko'rinishida)
   photos: string[]; // Telegram file_id
   name?: string;
   brand?: string;
@@ -143,9 +144,9 @@ type Draft = {
 
 const drafts = new Map<number, Draft>();
 
-// Matn kutilayotgan boshqa so'rovlar (sotuvchi nomi, username, joylangan telefon narxi va tavsifi)
+// Matn kutilayotgan boshqa so'rovlar (aloqa username, joylangan telefon narxi va tavsifi)
 type PromptBody =
-  | { kind: "sellerName" | "sellerUsername"; sellerId: string }
+  | { kind: "contactUsername" }
   | { kind: "productPrice" | "productDescription"; productId: string };
 type Prompt = PromptBody & { at: number };
 const prompts = new Map<number, Prompt>();
@@ -166,19 +167,19 @@ function getPrompt(uid: number) {
 
 // Menyu tugmasi yoki buyruq bosilsa, kutilayotgan javob (nom, username, narx, tavsif) bekor bo'ladi:
 // aks holda keyingi oddiy matn (masalan qidiruv) noto'g'ri qabul qilinadi.
-const MENU_LABELS = new Set(["➕ Yangi telefon", "📋 Ro'yxat", "👤 Profil", "⚙️ Boshqaruv"]);
+const MENU_LABELS = new Set(["➕ Yangi telefon", "📋 Ro'yxat", "⚙️ Boshqaruv"]);
 
 const SKIP = "w:skip";
 
 function menuFor(a: Actor) {
-  const kb = new Keyboard().text("➕ Yangi telefon").text("📋 Ro'yxat").row().text("👤 Profil");
+  const kb = new Keyboard().text("➕ Yangi telefon").text("📋 Ro'yxat");
   if (a.kind === "super") kb.text("⚙️ Boshqaruv");
   if (miniAppHttps) kb.webApp("🛍 Mini App", miniAppHttps);
   return kb.resized().persistent();
 }
 
-function newDraft(sellerId?: string): Draft {
-  return { step: sellerId ? "photos" : "seller", editing: false, sellerId, photos: [] };
+function newDraft(): Draft {
+  return { step: "photos", editing: false, photos: [] };
 }
 
 function advance(d: Draft) {
@@ -197,10 +198,9 @@ function draftFields(d: Draft): AdFields {
   };
 }
 
-async function existingBrands(sellerId?: string) {
+async function existingBrands() {
   const rows = await db.product.groupBy({
     by: ["brand"],
-    where: sellerId ? { sellerId: BigInt(sellerId) } : {},
     orderBy: { _count: { brand: "desc" } },
     take: 8,
   });
@@ -210,18 +210,6 @@ async function existingBrands(sellerId?: string) {
 async function ask(ctx: MyContext, d: Draft) {
   const kb = new InlineKeyboard();
   switch (d.step) {
-    case "seller": {
-      const self = await ensureSelf(ctx);
-      const sellers = await db.member.findMany({
-        where: { active: true, OR: [{ role: "SELLER" }, { telegramId: self.telegramId }] },
-        orderBy: { createdAt: "asc" },
-        take: 30,
-      });
-      const rows = sellers.map((m) => [
-        InlineKeyboard.text(`${m.name ?? m.username ?? m.telegramId}${m.username ? ` (@${m.username})` : ""}`.slice(0, 60), `w:seller:${m.telegramId}`),
-      ]);
-      return ctx.reply("👤 Qaysi sotuvchi uchun telefon qo'shamiz?", { reply_markup: new InlineKeyboard(rows) });
-    }
     case "photos":
       return ctx.reply(
         `📸 Telefon rasmlarini yuboring (1–${MAX_PHOTOS} ta, albom qilib yuborsa ham bo'ladi).\nBekor qilish: /bekor`,
@@ -231,7 +219,7 @@ async function ask(ctx: MyContext, d: Draft) {
       return ctx.reply("✍️ Telefon nomini yozing.\nMasalan: <i>iPhone 15 Pro Max</i>", { parse_mode: "HTML" });
     case "brand": {
       const guess = d.name ? guessBrand(d.name) : null;
-      const options = [...new Set([guess, ...(await existingBrands(d.sellerId))].filter((b): b is string => !!b))].slice(0, 8);
+      const options = [...new Set([guess, ...(await existingBrands())].filter((b): b is string => !!b))].slice(0, 8);
       const rows = [];
       for (let i = 0; i < options.length; i += 2) {
         rows.push(options.slice(i, i + 2).map((b) => InlineKeyboard.text(b, `w:brand:${b}`.slice(0, 64))));
@@ -264,11 +252,9 @@ async function ask(ctx: MyContext, d: Draft) {
 }
 
 async function showPreview(ctx: MyContext, d: Draft) {
-  const seller = d.sellerId ? await db.member.findUnique({ where: { telegramId: BigInt(d.sellerId) } }) : null;
-  if (!seller) return ctx.reply("Sotuvchi topilmadi. /bekor, so'ng qaytadan boshlang.");
+  const self = await ensureSelf(ctx);
   const caption = buildCaption(draftFields(d), {
-    sellerName: seller.name,
-    sellerUsername: seller.username,
+    sellerUsername: await contactFor(self),
     appUrl: appLink(),
   });
   const kb = new InlineKeyboard()
@@ -276,7 +262,7 @@ async function showPreview(ctx: MyContext, d: Draft) {
     .row()
     .text("✏️ Tahrirlash", "w:edit")
     .text("❌ Bekor qilish", "w:cancel");
-  const toChannel = (await channelAllowed(seller)) ? "Kanalga ham tushadi." : "Kanalga tushmaydi (o'chirilgan).";
+  const toChannel = (await channelAllowed()) ? "Kanalga ham tushadi." : "Kanalga tushmaydi (o'chirilgan).";
   await ctx.replyWithPhoto(d.photos[0], { caption, parse_mode: "HTML" });
   return ctx.reply(`Mini App'ga shunday joylanadi (${d.photos.length} ta rasm bilan). ${toChannel} Tasdiqlaysizmi?`, {
     reply_markup: kb,
@@ -321,12 +307,12 @@ async function refreshApp() {
 
 type ProductWithSeller = Product & { seller: Member };
 
-const channelKeyboard = (p: ProductWithSeller, sold: boolean) => channelButtons(productLink(p.slug), p.seller.username, sold);
+const channelKeyboard = (p: ProductWithSeller, sold: boolean, contact: string | null) =>
+  channelButtons(productLink(p.slug), contact, sold);
 
-function captionFor(p: ProductWithSeller, sold = false) {
+function captionFor(p: ProductWithSeller, contact: string | null, sold = false) {
   return buildCaption(p, {
-    sellerName: p.seller.name,
-    sellerUsername: p.seller.username,
+    sellerUsername: contact,
     appUrl: productLink(p.slug),
     sold,
   });
@@ -334,13 +320,14 @@ function captionFor(p: ProductWithSeller, sold = false) {
 
 // Kanalga e'lon: 1 ta rasm bo'lsa tugmalar bilan, bir nechta bo'lsa albom (albomga tugma qo'yib bo'lmaydi)
 async function postToChannel(p: ProductWithSeller, photoIds: string[]) {
-  const caption = captionFor(p);
+  const contact = await contactFor(p.seller);
+  const caption = captionFor(p, contact);
   if (photoIds.length === 1) {
     return [
       await bot.api.sendPhoto(CHANNEL_ID, photoIds[0], {
         caption,
         parse_mode: "HTML",
-        reply_markup: channelKeyboard(p, false),
+        reply_markup: channelKeyboard(p, false, contact),
       }),
     ];
   }
@@ -354,10 +341,11 @@ async function updateChannelPost(p: ProductWithSeller, sold: boolean) {
   const first = p.telegramMessageIds[0];
   if (!first || !CHANNEL_ID) return "none" as const;
   try {
+    const contact = await contactFor(p.seller);
     await bot.api.editMessageCaption(CHANNEL_ID, first, {
-      caption: captionFor(p, sold),
+      caption: captionFor(p, contact, sold),
       parse_mode: "HTML",
-      reply_markup: p.telegramMessageIds.length === 1 ? channelKeyboard(p, sold) : undefined,
+      reply_markup: p.telegramMessageIds.length === 1 ? channelKeyboard(p, sold, contact) : undefined,
     });
     return "ok" as const;
   } catch (e) {
@@ -386,17 +374,14 @@ async function updateProduct(ctx: MyContext, id: string, data: { price?: number;
   });
 }
 
-// ---------- Sotuvchi username'ini yangilab turish ----------
-
-const USERNAME_CHECK_MS = 60 * 60 * 1000;
 const CHANNEL_EDIT_GAP_MS = 3000; // Telegram kanalda daqiqasiga taxminan 20 ta amalga ruxsat beradi
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Username o'zgarganda sotuvdagi telefonlarning kanal e'lonlarini ham yangilaydi (fonda, sekin)
-async function refreshSellerPosts(sellerId: bigint) {
+// Aloqa username'i o'zgarganda sotuvdagi telefonlarning kanal e'lonlarini ham yangilaydi (fonda, sekin)
+async function refreshChannelPosts() {
   if (!CHANNEL_ID) return;
   const rows = await db.product.findMany({
-    where: { sellerId, stock: { gt: 0 }, telegramMessageIds: { isEmpty: false } },
+    where: { stock: { gt: 0 }, telegramMessageIds: { isEmpty: false } },
     select: { id: true },
   });
   for (const [i, { id }] of rows.entries()) {
@@ -407,67 +392,12 @@ async function refreshSellerPosts(sellerId: bigint) {
   }
 }
 
-async function setUsername(id: bigint, username: string | null) {
-  const m = await db.member.update({ where: { telegramId: id }, data: { username } });
-  await refreshApp();
-  refreshSellerPosts(id).catch((e) => console.error("Kanal e'lonlarini yangilab bo'lmadi:", e));
-  return m;
-}
-
-// Telegram'dagi hozirgi username bilan solishtiradi. Qo'lda kiritilgan username'ga tegmaydi.
-async function syncUsername(m: Member, current: string): Promise<Member> {
-  if (m.telegramUsername === current) return m;
-  const change = usernameChange(m.username ?? "", m.telegramUsername, current);
-  const id = Number(m.telegramId);
-  const notify = (text: string, kb?: InlineKeyboard) =>
-    isStaff(actorFor(id, m)) ? bot.api.sendMessage(id, text, { reply_markup: kb }).catch(() => {}) : undefined;
-  // Bir vaqtda kelgan ikki so'rovdan faqat bittasi o'tadi: xabar takrorlanmaydi
-  const { count } = await db.member.updateMany({
-    where: { telegramId: m.telegramId, telegramUsername: m.telegramUsername },
-    data: { telegramUsername: current },
-  });
-  if (!count) return (await findMember(id)) ?? m;
-  const seen = { ...m, telegramUsername: current };
-  if (change === "follow") {
-    const updated = await setUsername(m.telegramId, current || null);
-    await notify(
-      current
-        ? `✅ Telegram username'ingiz yangilandi: endi xaridorlar @${current} ga yozadi.`
-        : "⚠️ Telegram username'ingiz olib tashlangan, xaridorlar sizga yoza olmaydi. Telegram → Sozlamalar → Username'ni o'rnating.",
-    );
-    return updated;
-  }
-  if (change === "ask") {
-    await notify(
-      `⚠️ Xaridorlar hozir @${m.username} ga yozadi, sizning Telegram username'ingiz esa ${current ? `@${current}` : "yo'q"}.\nAgar @${m.username} endi sizniki bo'lmasa, uni ${current ? "almashtiring" : "👤 Profil orqali o'zgartiring"}.`,
-      current ? new InlineKeyboard().text(`✅ @${current} ga almashtirish`, "un:own") : undefined,
-    );
-  }
-  return seen;
-}
-
-// Botga uzoq vaqt yozmagan sotuvchilarning username'ini ham tekshirib turadi
-async function checkUsernames() {
-  const members = await db.member.findMany({ where: { active: true, telegramId: { gt: 0 } } });
-  for (const m of members) {
-    try {
-      const chat = await bot.api.getChat(Number(m.telegramId));
-      await syncUsername(m, chat.username ?? "");
-    } catch (e) {
-      // Botni bloklagan yoki akkauntini o'chirgan sotuvchi qolganlarga xalaqit bermasin
-      console.warn(`Username'ni tekshirib bo'lmadi (${m.telegramId}):`, e instanceof Error ? e.message : e);
-    }
-    await sleep(100);
-  }
-}
-
 function channelLink(m: Message) {
   return m.chat.type === "channel" && m.chat.username ? `https://t.me/${m.chat.username}/${m.message_id}` : null;
 }
 
 async function publish(ctx: MyContext, d: Draft) {
-  const seller = d.sellerId ? await db.member.findUnique({ where: { telegramId: BigInt(d.sellerId) } }) : null;
-  if (!seller) throw new Error("Sotuvchi topilmadi");
+  const seller = await ensureSelf(ctx);
   const status = await ctx.reply("⏳ Joylanmoqda…");
   const editStatus = (text: string, extra: object = {}) =>
     ctx.api.editMessageText(status.chat.id, status.message_id, text, extra).catch(() => ctx.reply(text, extra));
@@ -513,7 +443,7 @@ async function publish(ctx: MyContext, d: Draft) {
   let channelNote: string;
   if (product.telegramMessageIds.length) {
     channelNote = "📣 Kanalga allaqachon joylangan.";
-  } else if (await channelAllowed(seller)) {
+  } else if (await channelAllowed()) {
     try {
       const messages = await postToChannel(product, d.photos);
       product = await db.product.update({
@@ -535,7 +465,7 @@ async function publish(ctx: MyContext, d: Draft) {
 
   const link = productLink(product.slug);
   const lines = [
-    `✅ <b>${escapeHtml(product.name)}</b> (${escapeHtml(seller.name ?? "sotuvchi")}) Mini App'ga qo'shildi.`,
+    `✅ <b>${escapeHtml(product.name)}</b> Mini App'ga qo'shildi.`,
     link ? `📲 ${escapeHtml(link)}` : null,
     refreshed ? null : "ℹ️ Mini App'da bir oz kechikib ko'rinishi mumkin (REVALIDATE_SECRET sozlanmagan).",
     escapeHtml(channelNote),
@@ -555,7 +485,6 @@ async function showList(ctx: MyContext, query?: string) {
   if (!isStaff(a)) return;
   const products = await db.product.findMany({
     where: {
-      ...(a.kind === "seller" ? { sellerId: a.member.telegramId } : {}),
       ...(query ? { name: { contains: query, mode: "insensitive" as const } } : {}),
     },
     include: { seller: true },
@@ -570,8 +499,7 @@ async function showList(ctx: MyContext, query?: string) {
   const kb = new InlineKeyboard(
     products.map((p) => {
       const mark = !p.active ? "🚫" : p.stock > 0 ? "🟢" : "❌";
-      const sellerTag = a.kind === "super" && p.seller.name ? ` [${p.seller.name}]` : "";
-      const label = `${mark} ${p.name} ${p.storage ?? ""} · ${shortPrice(p.price)}${sellerTag}`.replace(/\s+/g, " ");
+      const label = `${mark} ${p.name} ${p.storage ?? ""} · ${shortPrice(p.price)}`.replace(/\s+/g, " ");
       return [InlineKeyboard.text(label, `p:${p.id}`)];
     }),
   );
@@ -587,7 +515,6 @@ function productCard(p: ProductWithSeller) {
     `<b>${escapeHtml(p.name)}</b>`,
     [p.storage, p.color, conditionLabels[p.condition]].filter(Boolean).map((s) => escapeHtml(s!)).join(" · "),
     `💰 ${formatPrice(p.price)} so'm`,
-    `👤 ${escapeHtml(p.seller.name ?? "Sotuvchi")}${p.seller.username ? ` (@${escapeHtml(p.seller.username)})` : ""}`,
     state,
     p.telegramMessageIds.length ? "📣 Kanalda e'lon bor" : "📣 Kanalda e'lon yo'q",
   ];
@@ -612,73 +539,31 @@ async function editCard(ctx: MyContext, p: ProductWithSeller, note?: string) {
     .catch(() => {});
 }
 
-// Mahsulotni olib, sotuvchi huquqini tekshiradi. Huquq bo'lmasa null.
+// Mahsulotni olib, huquqni tekshiradi. Huquq bo'lmasa null.
 async function loadProduct(ctx: MyContext, id: string) {
   const p = await db.product.findUnique({ where: { id }, include: { seller: true } });
-  if (!p || !canManage(ctx.actor, p.sellerId)) return null;
+  if (!p || !isStaff(ctx.actor)) return null;
   return p;
 }
 
-// ---------- Sotuvchi profili va boshqaruvi ----------
-
-function sellerCard(m: Member, a: Actor) {
-  const own = a.kind === "seller" || (a.kind === "super" && BigInt(a.id) === m.telegramId);
-  const lines = [
-    `👤 <b>${escapeHtml(m.name ?? "Nomsiz")}</b>${m.active ? "" : " (o'chirilgan)"}`,
-    Number(m.telegramId) < 0 ? "ℹ️ Bu sotuvchi hali botga kirmagan (eski do'kondan ko'chirilgan)." : null,
-    m.username
-      ? `✉️ Xaridorlar yozadigan Telegram: @${escapeHtml(m.username)}`
-      : "⚠️ Telegram username kiritilmagan: xaridor \"Sotuvchiga yozish\" tugmasini ko'rmaydi.",
-    `📣 Kanalga e'lon (shu sotuvchi): ${m.postToChannel ? "✅ yoqilgan" : "⛔ o'chirilgan"}`,
-  ].filter(Boolean);
-  const kb = new InlineKeyboard()
-    .text(m.postToChannel ? "⛔ Kanalga e'lonni o'chirish" : "✅ Kanalga e'lonni yoqish", `sl:ch:${m.telegramId}`)
-    .row()
-    .text("✏️ Telegram username", `sl:un:${m.telegramId}`)
-    .text("✏️ Nomi", `sl:nm:${m.telegramId}`);
-  if (a.kind === "super" && !own) {
-    kb.row().text(m.active ? "🙈 O'chirish (telefonlari yashiriladi)" : "👁 Qayta yoqish", `sl:act:${m.telegramId}`);
-  }
-  return { text: lines.join("\n"), kb };
-}
-
-async function showSeller(ctx: MyContext, id: bigint, edit = false) {
-  const m = await db.member.findUnique({ where: { telegramId: id } });
-  if (!m || !canManage(ctx.actor, m.telegramId)) return;
-  const { text, kb } = sellerCard(m, ctx.actor);
-  if (edit) await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup: kb }).catch(() => {});
-  else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
-}
+// ---------- Boshqaruv ----------
 
 async function showAdminPanel(ctx: MyContext, edit = false) {
   const on = await globalChannelOn();
-  const sellers = await db.member.findMany({
-    where: { role: "SELLER" },
-    orderBy: { createdAt: "asc" },
-    include: { _count: { select: { products: true } } },
-    take: 40,
-  });
+  const contact = await getContactUsername(db);
   const kb = new InlineKeyboard()
-    .text(on ? "⛔ Kanalga e'lonni hammasi uchun o'chirish" : "✅ Kanalga e'lonni hammasi uchun yoqish", "ad:ch")
+    .text(on ? "⛔ Kanalga e'lonni o'chirish" : "✅ Kanalga e'lonni yoqish", "ad:ch")
     .row()
-    .text("🔗 Yangi sotuvchi havolasi", "ad:inv");
-  for (const m of sellers) {
-    kb.row().text(`${m.active ? "👤" : "🙈"} ${m.name ?? m.username ?? m.telegramId} · ${m._count.products} ta`.slice(0, 60), `sl:open:${m.telegramId}`);
-  }
+    .text("✏️ Aloqa username'ini o'zgartirish", "ad:un");
   const text = [
     "⚙️ <b>Boshqaruv</b>",
-    `📣 Umumiy kanalga e'lon: ${CHANNEL_ID ? (on ? "✅ yoqilgan" : "⛔ o'chirilgan") : "kanal sozlanmagan (TELEGRAM_CHANNEL_ID)"}`,
-    "Kanalga telefon tushishi uchun umumiy tugma ham, sotuvchi tugmasi ham yoqilgan bo'lishi kerak.",
-    sellers.length ? "\nSotuvchilar:" : "\nHozircha sotuvchi yo'q. «Yangi sotuvchi havolasi»ni bosing.",
+    `📣 Kanalga e'lon: ${CHANNEL_ID ? (on ? "✅ yoqilgan" : "⛔ o'chirilgan") : "kanal sozlanmagan (TELEGRAM_CHANNEL_ID)"}`,
+    contact
+      ? `✉️ Aloqa: xaridorlar @${escapeHtml(contact)} ga yozadi`
+      : "⚠️ Aloqa username'i kiritilmagan: «Sotuvchiga yozish» tugmasi chiqmaydi. «Aloqa username'ini o'zgartirish» ni bosing.",
   ].join("\n");
   if (edit) await ctx.editMessageText(text, { parse_mode: "HTML", reply_markup: kb }).catch(() => {});
   else await ctx.reply(text, { parse_mode: "HTML", reply_markup: kb });
-}
-
-async function inviteLink() {
-  const token = randomBytes(12).toString("base64url");
-  await db.invite.create({ data: { token } });
-  return `https://t.me/${botUsername}?start=join_${token}`;
 }
 
 // ---------- Bot ----------
@@ -686,8 +571,7 @@ async function inviteLink() {
 // Faqat shaxsiy chat. Har bir so'rov uchun rol aniqlanadi.
 bot.use(async (ctx, next) => {
   if (ctx.chat?.type !== "private" || !ctx.from) return;
-  const member = await findMember(ctx.from.id);
-  ctx.actor = actorFor(ctx.from.id, member && (await syncUsername(member, ctx.from.username ?? "")));
+  ctx.actor = actorFor(ctx.from.id);
   await next();
 });
 
@@ -695,19 +579,15 @@ function helpFor(a: Actor) {
   if (a.kind === "buyer") {
     return "Salom! Bu telefonlar bozori. Telefonlarni ko'rish va sotuvchiga yozish uchun pastdagi tugmani bosing.";
   }
-  const lines = [
-    a.kind === "super"
-      ? "Salom, superadmin! Sotuvchilar va kanalga e'lon sozlamalarini boshqarasiz."
-      : `Salom${a.member.name ? `, ${a.member.name}` : ""}! Siz sotuvchisiz. Qo'shgan telefoningiz Mini App'ga joylanadi.`,
+  return [
+    "Salom! Telefonlarni shu yerdan boshqarasiz.",
     "",
     "➕ <b>Yangi telefon</b> yoki /yangi: rasm, nom, narx va boshqalarni so'rayman",
     "📋 <b>Ro'yxat</b> yoki /royxat: narx va tavsifni o'zgartirish, sotildi deb belgilash yoki o'chirish",
-    "👤 <b>Profil</b>: nom, Telegram username va kanalga e'lonni sozlash",
+    "⚙️ <b>Boshqaruv</b>: kanalga e'lon va xaridorlar yozadigan username",
     "🔎 Telefon nomini yozsangiz, qidirib beraman",
     "/bekor: joriy ishni bekor qilish",
-  ];
-  if (a.kind === "super") lines.splice(5, 0, "⚙️ <b>Boshqaruv</b>: sotuvchi havolasi, sotuvchilar, umumiy kanal tugmasi");
-  return lines.join("\n");
+  ].join("\n");
 }
 
 async function sendStart(ctx: MyContext) {
@@ -719,49 +599,7 @@ async function sendStart(ctx: MyContext) {
   return ctx.reply(helpFor(a), { parse_mode: "HTML", reply_markup: menuFor(a) });
 }
 
-async function joinSeller(ctx: MyContext, token: string) {
-  const invite = await db.invite.findUnique({ where: { token } });
-  if (!invite) return ctx.reply("Bu havola eskirgan yoki noto'g'ri. Superadmindan yangisini so'rang.");
-  if (ctx.actor.kind === "super") return ctx.reply("Siz superadminsiz, sotuvchi bo'lishingiz shart emas.");
-  const from = ctx.from!;
-  if (!from.username) {
-    return ctx.reply(
-      "Xaridorlar sizga Telegram orqali yozadi, shuning uchun username kerak.\nTelegram → Sozlamalar → Username'ni o'rnating va havolani qayta bosing.",
-    );
-  }
-  // Qo'lda yozilgan username/nom saqlanadi: faqat bo'sh bo'lsa to'ldiriladi
-  const existing = await db.member.findUnique({ where: { telegramId: BigInt(from.id) } });
-  await db.member.upsert({
-    where: { telegramId: BigInt(from.id) },
-    update: {
-      role: "SELLER",
-      active: true,
-      username: existing?.username || from.username,
-      telegramUsername: from.username,
-      name: existing?.name || from.first_name,
-    },
-    create: {
-      telegramId: BigInt(from.id),
-      role: "SELLER",
-      username: from.username,
-      telegramUsername: from.username,
-      name: from.first_name,
-    },
-  });
-  // Havola bir martalik
-  await db.invite.delete({ where: { token } }).catch(() => {});
-  await refreshApp();
-  ctx.actor = actorFor(from.id, await findMember(from.id));
-  for (const id of SUPERADMIN_IDS) {
-    bot.api.sendMessage(id, `✅ @${from.username} sotuvchi bo'ldi.`).catch(() => {});
-  }
-  await ctx.reply("✅ Siz sotuvchi bo'ldingiz! Telefon qo'shish uchun «➕ Yangi telefon» ni bosing.");
-  return sendStart(ctx);
-}
-
 bot.command("start", async (ctx) => {
-  const payload = ctx.match.trim();
-  if (payload.startsWith("join_")) return joinSeller(ctx, payload.slice(5));
   return sendStart(ctx);
 });
 bot.command("help", sendStart);
@@ -786,7 +624,7 @@ async function startDraft(ctx: MyContext) {
   const old = drafts.get(ctx.from!.id);
   if (old?.photoTimer) clearTimeout(old.photoTimer);
   prompts.delete(ctx.from!.id);
-  const d = newDraft(a.kind === "seller" ? String(a.member.telegramId) : undefined);
+  const d = newDraft();
   drafts.set(ctx.from!.id, d);
   await ask(ctx, d);
 }
@@ -804,14 +642,6 @@ bot.command(["bekor", "cancel"], async (ctx) => {
   await ctx.reply(had ? "Bekor qilindi." : "Bekor qiladigan ish yo'q.", { reply_markup: menuFor(ctx.actor) });
 });
 
-bot.hears("👤 Profil", async (ctx) => {
-  const a = ctx.actor;
-  if (a.kind === "seller") return showSeller(ctx, a.member.telegramId);
-  if (a.kind === "super") {
-    const me = await ensureSelf(ctx);
-    return showSeller(ctx, me.telegramId);
-  }
-});
 bot.hears("⚙️ Boshqaruv", (ctx) => (ctx.actor.kind === "super" ? showAdminPanel(ctx) : undefined));
 
 // ----- Sotuvchi tugmalari -----
@@ -824,64 +654,13 @@ bot.callbackQuery("ad:ch", async (ctx) => {
   await showAdminPanel(ctx, true);
 });
 
-bot.callbackQuery("ad:inv", async (ctx) => {
+bot.callbackQuery("ad:un", async (ctx) => {
   if (ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   await ctx.answerCallbackQuery();
-  const link = await inviteLink();
-  await ctx.reply(
-    `🔗 Sotuvchi uchun havola (bir marta ishlaydi):\n${escapeHtml(link)}\n\nShuni sotuvchiga yuboring. U bosib botni ochsa, sotuvchi bo'ladi va telefon qo'sha oladi.`,
-    { parse_mode: "HTML", link_preview_options: { is_disabled: true } },
-  );
-});
-
-bot.callbackQuery(/^sl:(open|ch|un|nm|act):(-?[0-9]+)$/, async (ctx) => {
-  const [, action, idStr] = ctx.match;
-  const id = BigInt(idStr);
-  const m = await db.member.findUnique({ where: { telegramId: id } });
-  if (!m || !canManage(ctx.actor, m.telegramId)) return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
-  if (action === "act" && ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Faqat superadmin" });
-  switch (action) {
-    case "open":
-      await ctx.answerCallbackQuery();
-      return showSeller(ctx, id);
-    case "ch":
-      await db.member.update({ where: { telegramId: id }, data: { postToChannel: !m.postToChannel } });
-      await ctx.answerCallbackQuery({ text: m.postToChannel ? "Kanalga e'lon o'chirildi" : "Kanalga e'lon yoqildi" });
-      return showSeller(ctx, id, true);
-    case "un":
-      await ctx.answerCallbackQuery();
-      setPrompt(ctx.from.id, { kind: "sellerUsername", sellerId: idStr });
-      return ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).\nBekor qilish: /bekor", {
-        parse_mode: "HTML",
-      });
-    case "nm":
-      await ctx.answerCallbackQuery();
-      setPrompt(ctx.from.id, { kind: "sellerName", sellerId: idStr });
-      return ctx.reply("✏️ Mini App va kanalda ko'rinadigan nomni yozing (masalan <i>Mobil Olam</i>).\nBekor qilish: /bekor", {
-        parse_mode: "HTML",
-      });
-    case "act": {
-      if (m.role === "SUPERADMIN") return ctx.answerCallbackQuery({ text: "Superadminni o'chirib bo'lmaydi" });
-      await db.member.update({ where: { telegramId: id }, data: { active: !m.active } });
-      if (m.active) {
-        drafts.delete(Number(id));
-        prompts.delete(Number(id));
-        if (Number(id) > 0) bot.api.sendMessage(Number(id), "Siz sotuvchilar ro'yxatidan chiqarildingiz.").catch(() => {});
-      }
-      await refreshApp();
-      await ctx.answerCallbackQuery({ text: m.active ? "Sotuvchi o'chirildi, telefonlari yashirildi" : "Sotuvchi qayta yoqildi" });
-      return showSeller(ctx, id, true);
-    }
-  }
-});
-
-// "Username'ingiz boshqacha" xabaridagi tugma: Telegram'dagi hozirgi username'ga almashtiradi
-bot.callbackQuery("un:own", async (ctx) => {
-  const username = ctx.from.username;
-  if (!username) return ctx.answerCallbackQuery({ text: "Telegram'da username o'rnatilmagan" });
-  await setUsername(BigInt(ctx.from.id), username);
-  await ctx.answerCallbackQuery();
-  await ctx.editMessageText(`✅ Endi xaridorlar @${username} ga yozadi.`).catch(() => {});
+  setPrompt(ctx.from.id, { kind: "contactUsername" });
+  await ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).\nBekor qilish: /bekor", {
+    parse_mode: "HTML",
+  });
 });
 
 // Fayl ko'rinishidagi rasmni kanalga rasm qilib qayta yuborib bo'lmaydi: oddiy rasm qilib yuborishni so'raymiz
@@ -897,8 +676,7 @@ bot.on("message:photo", async (ctx) => {
 
   let d = drafts.get(uid);
   if (!d) {
-    if (ctx.actor.kind === "super") return ctx.reply("Avval «➕ Yangi telefon» ni bosib, sotuvchini tanlang.");
-    d = newDraft(ctx.actor.kind === "seller" ? String(ctx.actor.member.telegramId) : undefined);
+    d = newDraft();
     drafts.set(uid, d);
   }
   if (d.step !== "photos") {
@@ -924,19 +702,6 @@ bot.callbackQuery("w:photos-done", async (ctx) => {
   const d = drafts.get(ctx.from.id);
   if (!d || d.step !== "photos" || !d.photos.length) return;
   await ctx.editMessageReplyMarkup().catch(() => {});
-  advance(d);
-  await ask(ctx, d);
-});
-
-// Superadmin: sotuvchi tanlash
-bot.callbackQuery(/^w:seller:(-?[0-9]+)$/, async (ctx) => {
-  await ctx.answerCallbackQuery();
-  const d = drafts.get(ctx.from.id);
-  if (!d || d.step !== "seller" || ctx.actor.kind !== "super") return;
-  const m = await db.member.findUnique({ where: { telegramId: BigInt(ctx.match[1]) } });
-  if (!m || !m.active) return ctx.reply("Sotuvchi topilmadi.");
-  d.sellerId = String(m.telegramId);
-  await ctx.editMessageText(`👤 Sotuvchi: ${m.name ?? m.username ?? m.telegramId}`).catch(() => {});
   advance(d);
   await ask(ctx, d);
 });
@@ -1001,8 +766,7 @@ bot.callbackQuery("w:cancel", async (ctx) => {
 bot.callbackQuery("w:pub", async (ctx) => {
   const d = drafts.get(ctx.from.id);
   if (!d || d.step !== "confirm" || d.publishing) return ctx.answerCallbackQuery();
-  // Sotuvchi faqat o'z nomidan joylay oladi
-  if (!d.sellerId || !canManage(ctx.actor, BigInt(d.sellerId))) return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
+  if (!isStaff(ctx.actor)) return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   d.publishing = true;
   await ctx.answerCallbackQuery({ text: "Joylanmoqda…" });
   await ctx.editMessageReplyMarkup().catch(() => {});
@@ -1040,25 +804,18 @@ bot.on("message:text", async (ctx) => {
     return updateProduct(ctx, p.id, { description: text });
   }
   if (prompt) {
-    const m = await db.member.findUnique({ where: { telegramId: BigInt(prompt.sellerId) } });
-    if (!m || !canManage(ctx.actor, m.telegramId)) {
+    if (!isStaff(ctx.actor)) {
       prompts.delete(uid);
       return ctx.reply("Ruxsat yo'q.");
     }
-    if (prompt.kind === "sellerName") {
-      if (text.length < 2 || text.length > 60) return ctx.reply("Nom 2–60 belgi bo'lsin.");
-      await db.member.update({ where: { telegramId: m.telegramId }, data: { name: text } });
-      prompts.delete(uid);
-      await refreshApp();
-      await ctx.reply(`✅ Nom o'zgardi: ${text}`);
-      return showSeller(ctx, m.telegramId);
-    }
     const username = parseUsername(text);
     if (!username) return ctx.reply("Username noto'g'ri. Masalan: @mobil_olam (5–32 belgi, lotin harflari, raqam va _).");
-    await setUsername(m.telegramId, username);
+    await setContact(username);
     prompts.delete(uid);
-    await ctx.reply(`✅ Endi xaridorlar @${username} ga yozadi.`);
-    return showSeller(ctx, m.telegramId);
+    await refreshApp();
+    await ctx.reply(`✅ Endi xaridorlar @${username} ga yozadi. Kanal e'lonlari yangilanmoqda…`);
+    refreshChannelPosts().catch((e) => console.error("Kanal e'lonlarini yangilab bo'lmadi:", e));
+    return showAdminPanel(ctx);
   }
 
   const d = drafts.get(uid);
@@ -1067,8 +824,6 @@ bot.on("message:text", async (ctx) => {
     return showList(ctx, text.slice(0, 60));
   }
   switch (d.step) {
-    case "seller":
-      return ctx.reply("Yuqoridagi tugmalardan sotuvchini tanlang.");
     case "photos":
       return ctx.reply(d.photos.length ? "Rasmlar tayyor bo'lsa, «Tayyor» tugmasini bosing." : "Avval rasm yuboring.");
     case "name":
@@ -1106,7 +861,7 @@ bot.on("message:text", async (ctx) => {
   await ask(ctx, d);
 });
 
-// ----- Ro'yxatdagi telefon: tahrirlash / sotildi / o'chirish (faqat o'zining telefoni) -----
+// ----- Ro'yxatdagi telefon: tahrirlash / sotildi / o'chirish  -----
 
 bot.callbackQuery(/^p:(.+)$/, async (ctx) => {
   await ctx.answerCallbackQuery();
@@ -1208,7 +963,7 @@ async function main() {
   await bot.api.setMyCommands(
     [
       { command: "start", description: "Boshlash" },
-      { command: "yangi", description: "Yangi telefon qo'shish (sotuvchi)" },
+      { command: "yangi", description: "Yangi telefon qo'shish" },
       { command: "royxat", description: "Telefonlar ro'yxati (tahrirlash / sotildi / o'chirish)" },
       { command: "bekor", description: "Joriy ishni bekor qilish" },
     ],
@@ -1232,13 +987,6 @@ async function main() {
   };
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
-
-  // Tekshiruv tugagach keyingisini rejalashtiramiz: ikkitasi ustma-ust tushmaydi
-  const usernameLoop = async () => {
-    await checkUsernames().catch((e) => console.error("Username'larni tekshirishda xato:", e));
-    setTimeout(usernameLoop, USERNAME_CHECK_MS);
-  };
-  void usernameLoop();
 
   await bot.start({
     drop_pending_updates: false,

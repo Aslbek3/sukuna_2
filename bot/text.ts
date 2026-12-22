@@ -47,17 +47,3 @@ export function parseUsername(input: string): string | null {
   const v = input.trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i, "").replace(/^@/, "").replace(/[/?#].*$/, "");
   return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v) ? v : null;
 }
-
-const sameUsername = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-
-// Sotuvchi Telegram'da username'ini almashtirsa, bazadagisini ham yangilash kerakmi?
-// stored: xaridorlar yozadigan username; seen: Telegram'dagi oxirgi ma'lum username ("" = yo'q edi, null = hali tekshirilmagan);
-// current: Telegram'dagi hozirgi username ("" = yo'q).
-// "follow": stored Telegram'dan olingan edi, demak yangisiga almashadi. "keep": qo'lda kiritilgan yoki o'zgarmagan.
-// "ask": stored qo'lda kiritilganmi yoki eskirganmi bilib bo'lmaydi, sotuvchidan so'raladi.
-export function usernameChange(stored: string, seen: string | null, current: string): "follow" | "keep" | "ask" {
-  if (sameUsername(stored, current)) return "keep";
-  if (seen === null) return stored ? "ask" : "follow";
-  if (sameUsername(seen, current)) return "keep";
-  return sameUsername(stored, seen) ? "follow" : "keep";
-}
