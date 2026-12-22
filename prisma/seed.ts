@@ -1,4 +1,4 @@
-// Namuna ma'lumotlar: ikkita sotuvchi va bir nechta telefon (faqat lokal sinash uchun).
+// Namuna ma'lumotlar: bitta sotuvchi va bir nechta telefon (faqat lokal sinash uchun).
 // Ishga tushirish: npm run seed
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -34,23 +34,20 @@ function slugify(text: string) {
   return text.toLowerCase().replace(/['ʻʼ‘’`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-const sellers = [
-  { telegramId: BigInt(-1001), name: "Mobil Olam", username: "mobil_olam_demo" },
-  { telegramId: BigInt(-1002), name: "Smart Market", username: "smart_market_demo" },
-];
-
 async function main() {
   if (process.env.SEED_SAMPLE_PRODUCTS === "false") return;
 
-  const sellerIds: bigint[] = [];
-  for (const s of sellers) {
-    const m = await db.member.upsert({ where: { telegramId: s.telegramId }, update: {}, create: { ...s, role: "SELLER" } });
-    sellerIds.push(m.telegramId);
-  }
+  // Bitta sotuvchi (superadmin); xaridorlar yozadigan username Setting'da
+  const seller = await db.member.upsert({
+    where: { telegramId: BigInt(-1001) },
+    update: {},
+    create: { telegramId: BigInt(-1001), role: "SELLER", name: "Sotuvchi", username: "sotuvchi_demo" },
+  });
+  const sellerId = seller.telegramId;
+  await db.setting.upsert({ where: { key: "contactUsername" }, update: {}, create: { key: "contactUsername", value: "sotuvchi_demo" } });
 
   for (const p of phones) {
     const slug = slugify(`${p.name} ${p.storage} ${p.color}`);
-    const sellerId = sellerIds[p.brand === "Apple" || p.brand === "Google" ? 0 : 1];
     const existing = await db.product.findUnique({ where: { slug } });
     if (existing) {
       if (existing.sellerId !== sellerId) await db.product.update({ where: { id: existing.id }, data: { sellerId } });
@@ -85,7 +82,7 @@ async function main() {
       },
     });
   }
-  console.log(`${sellers.length} ta sotuvchi, ${phones.length} ta namuna telefon tayyor`);
+  console.log(`bitta sotuvchi, ${phones.length} ta namuna telefon tayyor`);
 }
 
 main()

@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { formatPrice } from "@/lib/format";
-import { deletePhone, loadAdmin, setChannel, setHidden, setSold, updateSeller, type AdminData } from "./actions";
+import { deletePhone, loadAdmin, setChannel, setHidden, setSold, setContact, type AdminData } from "./actions";
 
-type Tab = "stats" | "phones" | "sellers" | "channel";
+type Tab = "stats" | "phones" | "settings";
 const tabs: [Tab, string][] = [
   ["stats", "Statistika"],
   ["phones", "Telefonlar"],
-  ["sellers", "Sotuvchilar"],
-  ["channel", "Kanal"],
+  ["settings", "Sozlamalar"],
 ];
 
 const btn = "h-10 shrink-0 rounded-full bg-porcelain pop px-4 text-sm font-bold active:opacity-80";
@@ -70,16 +69,7 @@ export function AdminApp() {
             <Stat label="Sotuvda" value={data.stats.active} />
             <Stat label="Sotilgan" value={data.stats.sold} />
             <Stat label="Yashirin" value={data.stats.hidden} />
-            <Stat label="Sotuvchilar" value={data.stats.sellers} />
           </div>
-          <ul className="mt-4 divide-y divide-line text-sm">
-            {data.stats.perSeller.map((s, i) => (
-              <li key={i} className="flex justify-between gap-3 py-3">
-                <span className="truncate font-semibold">{s.name}</span>
-                <span className="shrink-0 text-ink-soft">{s.active} sotuvda · {s.sold} sotilgan</span>
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
@@ -96,7 +86,7 @@ export function AdminApp() {
               <li key={p.id} className="pop rounded-2xl bg-porcelain p-3">
                 <p className="font-semibold">{p.name}</p>
                 <p className="mt-0.5 text-sm text-ink-soft">
-                  {formatPrice(p.price)} so&apos;m · {p.seller} · {!p.active ? "yashirin" : p.stock > 0 ? "sotuvda" : "sotilgan"}
+                  {formatPrice(p.price)} so&apos;m · {!p.active ? "yashirin" : p.stock > 0 ? "sotuvda" : "sotilgan"}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button className={btn} onClick={() => run(() => setSold(initData, p.id, p.stock > 0))}>
@@ -121,21 +111,10 @@ export function AdminApp() {
         </section>
       )}
 
-      {tab === "sellers" && (
+      {tab === "settings" && (
         <section className="mt-4">
-          <ul className="flex flex-col gap-3">
-            {data.sellers.map((s) => (
-              <SellerRow key={s.id + s.name + s.username} s={s} onChange={(patch) => run(() => updateSeller(initData, s.id, patch))} />
-            ))}
-            {data.sellers.length === 0 && <li className="text-ink-soft">Sotuvchi yo&apos;q.</li>}
-          </ul>
-          <p className="mt-4 text-sm text-ink-soft">Yangi sotuvchi havolasi botda: Boshqaruv bo&apos;limi.</p>
-        </section>
-      )}
-
-      {tab === "channel" && (
-        <section className="mt-4">
-          <p className="text-sm">
+          <ContactEditor key={data.contact} initial={data.contact} onSave={(u) => run(() => setContact(initData, u))} />
+          <p className="mt-6 text-sm">
             Kanalga e&apos;lon (hamma uchun): <b>{data.channelOn ? "yoqilgan" : "o'chirilgan"}</b>
           </p>
           <button className={`${btn} mt-3`} onClick={() => run(() => setChannel(initData, !data.channelOn))}>
@@ -156,38 +135,27 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function SellerRow({
-  s,
-  onChange,
-}: {
-  s: AdminData["sellers"][number];
-  onChange: (p: { active?: boolean; postToChannel?: boolean; name?: string; username?: string }) => void;
-}) {
-  const [name, setName] = useState(s.name);
-  const [username, setUsername] = useState(s.username);
-  const dirty = name !== s.name || username !== s.username;
+function ContactEditor({ initial, onSave }: { initial: string; onSave: (u: string) => void }) {
+  const [value, setValue] = useState(initial);
+  const clean = value.trim().replace(/^@/, "");
+  const valid = /^[A-Za-z0-9_]{5,32}$/.test(clean);
   return (
-    <li className="pop rounded-2xl bg-porcelain p-3">
-      <p className="text-sm text-ink-soft">
-        {s.phones} ta telefon · {s.active ? "faol" : "o'chirilgan"}
-        {s.placeholder ? " · botga kirmagan" : ""}
+    <div>
+      <p className="text-sm">
+        Aloqa (xaridor «Sotuvchiga yozish» bosganda ochiladigan Telegram): <b>{initial ? `@${initial}` : "kiritilmagan"}</b>
       </p>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nomi" className="mt-2 h-11 w-full rounded-2xl pop bg-porcelain px-3" />
-      <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Telegram username" className="mt-2 h-11 w-full rounded-2xl pop bg-porcelain px-3" />
-      <div className="mt-2 flex flex-wrap gap-2">
-        {dirty && <button className={`${btn} bg-accent text-on-accent`} onClick={() => onChange({ name, username })}>Saqlash</button>}
-        <button className={btn} onClick={() => onChange({ postToChannel: !s.postToChannel })}>
-          Kanal: {s.postToChannel ? "yoqiq" : "o'chiq"}
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Telegram username (masalan: aslbek)"
+        className="mt-2 h-12 w-full rounded-2xl pop bg-porcelain px-3 text-base"
+      />
+      {value && !valid && <p className="mt-1 text-xs text-ink-soft">5–32 ta harf, raqam yoki _ bo&apos;lishi kerak.</p>}
+      {valid && clean !== initial && (
+        <button className={`${btn} mt-2 bg-accent text-on-accent`} onClick={() => onSave(clean)}>
+          Saqlash
         </button>
-        <button
-          className={btn}
-          onClick={() => {
-            if (!s.active || confirm("Sotuvchi o'chirilsinmi? Telefonlari Mini App'dan yashiriladi.")) onChange({ active: !s.active });
-          }}
-        >
-          {s.active ? "O'chirish" : "Qaytarish"}
-        </button>
-      </div>
-    </li>
+      )}
+    </div>
   );
 }

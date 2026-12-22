@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
+import { getContactUsername } from "./contact";
 import type { Prisma } from "@/generated/prisma/client";
 
 export type ProductFilters = {
@@ -8,7 +9,6 @@ export type ProductFilters = {
   brand?: string;
   sort?: "new" | "cheap" | "expensive";
   condition?: "NEW" | "USED";
-  sellerId?: bigint;
 };
 
 const cardSelect = {
@@ -23,15 +23,13 @@ const cardSelect = {
   condition: true,
   stock: true,
   images: true,
-  seller: { select: { name: true } },
 } satisfies Prisma.ProductSelect;
 
 export type ProductCard = Prisma.ProductGetPayload<{ select: typeof cardSelect }>;
 
-// Faqat faol sotuvchilarning faol telefonlari ko'rinadi
+// Faol telefonlar ko'rinadi
 function baseWhere(filters: ProductFilters): Prisma.ProductWhereInput {
-  const where: Prisma.ProductWhereInput = { active: true, seller: { active: true } };
-  if (filters.sellerId) where.sellerId = filters.sellerId;
+  const where: Prisma.ProductWhereInput = { active: true };
   if (filters.brand) where.brand = { equals: filters.brand, mode: "insensitive" };
   if (filters.condition) where.condition = filters.condition;
   if (filters.q) {
@@ -76,18 +74,22 @@ export async function getProductBySlug(slug: string) {
   "use cache";
   cacheTag("products", `product:${slug}`);
   cacheLife("hours");
-  return db.product.findFirst({
-    where: { slug, active: true, seller: { active: true } },
-    include: { seller: { select: { telegramId: true, name: true, username: true } } },
+  const product = await db.product.findFirst({
+    where: { slug, active: true },
+    include: { seller: { select: { username: true } } },
   });
+  if (!product) return null;
+  // Yagona aloqa username'i; sozlanmagan bo'lsa, eski sotuvchi username'i
+  const contact = (await getContactUsername(db)) ?? product.seller.username;
+  return { ...product, contact };
 }
 
-export async function getRelatedProducts(sellerId: bigint, excludeId: string) {
+export async function getRelatedProducts(brand: string, excludeId: string) {
   "use cache";
   cacheTag("products");
   cacheLife("hours");
   return db.product.findMany({
-    where: { active: true, seller: { active: true }, sellerId, id: { not: excludeId } },
+    where: { active: true, brand, id: { not: excludeId } },
     select: cardSelect,
     orderBy: [{ stock: "desc" }, { createdAt: "desc" }],
     take: 4,

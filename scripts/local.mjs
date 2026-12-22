@@ -84,7 +84,7 @@ run("Prisma klienti", prisma, ["generate"]);
 
 const seededMarker = join(DB_DIR, ".seeded");
 if (!existsSync(seededMarker)) {
-  run("Namuna sotuvchilar va telefonlar", join(root, "node_modules", "tsx", "dist", "cli.mjs"), ["prisma/seed.ts"]);
+  run("Namuna telefonlar", join(root, "node_modules", "tsx", "dist", "cli.mjs"), ["prisma/seed.ts"]);
   writeFileSync(seededMarker, "ok");
 }
 

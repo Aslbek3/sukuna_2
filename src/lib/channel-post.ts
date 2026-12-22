@@ -19,7 +19,7 @@ const CAPTION_LIMIT = 1024;
 
 export function buildCaption(
   p: AdFields,
-  opts: { sellerName?: string | null; appUrl?: string | null; sellerUsername?: string | null; sold?: boolean } = {},
+  opts: { sellerName?: string | null /* ishlatilmaydi: e'londa sotuvchi ko'rsatilmaydi */; appUrl?: string | null; sellerUsername?: string | null; sold?: boolean } = {},
 ) {
   const head: string[] = [];
   if (opts.sold) head.push("❌ <b>SOTILDI</b>", "");
@@ -31,7 +31,6 @@ export function buildCaption(
   ].filter(Boolean);
   head.push(specs.join("  ·  "));
   head.push(`💰 <b>${formatPrice(p.price)} so'm</b>`);
-  if (opts.sellerName) head.push(`👤 Sotuvchi: <b>${escapeHtml(opts.sellerName)}</b>`);
 
   const tail: string[] = [];
   if (opts.appUrl) tail.push(`📲 <a href="${escapeHtml(opts.appUrl)}">Mini App'da ko'rish</a>`);

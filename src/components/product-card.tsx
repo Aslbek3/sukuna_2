@@ -3,7 +3,7 @@ import type { ProductCard as Card } from "@/lib/products";
 import { ProductImage } from "./product-image";
 import { Price } from "./price";
 
-export function ProductCard({ product, showSeller = true }: { product: Card; showSeller?: boolean }) {
+export function ProductCard({ product }: { product: Card }) {
   const inStock = product.stock > 0;
   const discount = product.oldPrice && product.oldPrice > product.price;
   return (
@@ -28,7 +28,6 @@ export function ProductCard({ product, showSeller = true }: { product: Card; sho
         <div className="mt-1.5">
           <Price value={product.price} old={product.oldPrice} />
         </div>
-        {showSeller && product.seller.name && <p className="mt-1 truncate text-xs font-semibold text-ink-soft">{product.seller.name}</p>}
       </div>
     </Link>
   );

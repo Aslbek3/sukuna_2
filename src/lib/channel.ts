@@ -1,4 +1,6 @@
 import "server-only";
+import { db } from "./db";
+import { getContactUsername } from "./contact";
 import { buildCaption, channelButtons, miniAppLink, type AdFields } from "./channel-post";
 
 // Admin paneldan sotildi/o'chirildi qilinganda kanal e'lonini yangilash (bot bilan bir xil ko'rinish). Xatolar yutiladi.
@@ -32,20 +34,21 @@ async function getBotUsername() {
 type PostProduct = AdFields & {
   slug: string;
   telegramMessageIds: number[];
-  seller: { name: string | null; username: string | null };
+  seller: { username: string | null };
 };
 
 export async function markChannelPost(p: PostProduct, sold: boolean) {
   const channel = process.env.TELEGRAM_CHANNEL_ID?.trim();
   const first = p.telegramMessageIds[0];
   if (!channel || !first) return;
+  const contact = (await getContactUsername(db)) ?? p.seller.username;
   const appUrl = miniAppLink(await getBotUsername(), process.env.MINIAPP_SHORT_NAME?.trim() ?? "", `p_${p.slug}`);
   await tg("editMessageCaption", {
     chat_id: channel,
     message_id: first,
-    caption: buildCaption(p, { sellerName: p.seller.name, sellerUsername: p.seller.username, appUrl, sold }),
+    caption: buildCaption(p, { sellerUsername: contact, appUrl, sold }),
     parse_mode: "HTML",
-    reply_markup: p.telegramMessageIds.length === 1 ? channelButtons(appUrl, p.seller.username, sold) : undefined,
+    reply_markup: p.telegramMessageIds.length === 1 ? channelButtons(appUrl, contact, sold) : undefined,
   });
 }
 

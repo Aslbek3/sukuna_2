@@ -29,7 +29,7 @@ export default function ProductPage({ params }: { params: Params }) {
 async function ProductDetails({ params }: { params: Params }) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const related = await getRelatedProducts(product.sellerId, product.id);
+  const related = await getRelatedProducts(product.brand, product.id);
   const inStock = product.stock > 0;
 
   const specs: [string, string | null][] = [
@@ -45,7 +45,7 @@ async function ProductDetails({ params }: { params: Params }) {
   ];
 
   const message = `Salom! ${product.name}${product.storage ? ` ${product.storage}` : ""}${product.color ? `, ${product.color}` : ""} haqida so'ramoqchi edim.`;
-  const chat = sellerChatUrl(product.seller.username, message);
+  const chat = sellerChatUrl(product.contact, message);
 
   return (
     <>
@@ -65,23 +65,11 @@ async function ProductDetails({ params }: { params: Params }) {
         {inStock ? "Sotuvda bor" : "Sotilgan"}
       </p>
 
-      {product.seller.name && (
-        <div className="mt-4 flex items-center gap-3 pop rounded-3xl bg-porcelain p-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent font-display font-bold text-on-accent">
-            {product.seller.name.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs text-ink-soft">Sotuvchi</span>
-            <span className="block truncate font-semibold">{product.seller.name}</span>
-          </span>
-        </div>
-      )}
-
       <div className="mt-4">
         {chat ? (
           <ChatButton href={chat} />
         ) : (
-          <p className="rounded-xl bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
+          <p className="rounded-xl bg-porcelain p-4 text-sm text-ink-soft">Aloqa manzili hali kiritilmagan.</p>
         )}
       </div>
 
@@ -105,10 +93,10 @@ async function ProductDetails({ params }: { params: Params }) {
 
       {related.length > 0 && (
         <section className="mt-10">
-          <h2 className="font-display text-base font-bold tracking-tight">Shu sotuvchidan yana</h2>
+          <h2 className="font-display text-base font-bold tracking-tight">O&apos;xshash telefonlar</h2>
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} showSeller={false} />
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         </section>
