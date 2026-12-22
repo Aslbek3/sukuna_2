@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProductBySlug, getRelatedProducts } from "@/lib/products";
+import { getInstallments, getProductBySlug, getRelatedProducts } from "@/lib/products";
 import { conditionLabels } from "@/lib/format";
 import { sellerChatUrl } from "@/lib/telegram";
 import { Gallery } from "@/components/gallery";
 import { Price } from "@/components/price";
 import { ProductCard } from "@/components/product-card";
 import { ChatButton } from "@/components/chat-button";
+import { InstallmentCalculator } from "@/components/installment-calculator";
 
 type Params = Promise<{ slug: string }>;
 
@@ -29,7 +30,7 @@ export default function ProductPage({ params }: { params: Params }) {
 async function ProductDetails({ params }: { params: Params }) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const related = await getRelatedProducts(product.brand, product.id);
+  const [related, terms] = await Promise.all([getRelatedProducts(product.brand, product.id), getInstallments()]);
   const inStock = product.stock > 0;
 
   const specs: [string, string | null][] = [
@@ -75,6 +76,8 @@ async function ProductDetails({ params }: { params: Params }) {
               <p className="rounded-xl bg-porcelain p-4 text-sm text-ink-soft">Aloqa manzili hali kiritilmagan.</p>
             )}
           </div>
+
+          {inStock && product.installment && terms.length > 0 && <InstallmentCalculator price={product.price} terms={terms} />}
 
           <dl className="mt-6 pop divide-y divide-line rounded-3xl bg-porcelain px-4">
             {specs

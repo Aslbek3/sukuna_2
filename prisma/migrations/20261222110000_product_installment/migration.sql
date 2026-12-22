@@ -1,0 +1,1 @@
+ALTER TABLE "Product" ADD COLUMN "installment" BOOLEAN NOT NULL DEFAULT false;

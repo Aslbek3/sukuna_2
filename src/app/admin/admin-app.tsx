@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { formatPrice } from "@/lib/format";
-import { deletePhone, loadAdmin, setChannel, setHidden, setSold, setContact, type AdminData } from "./actions";
+import { deletePhone, loadAdmin, setChannel, setHidden, setSold, setContact, setInstallment, setInstallments, type AdminData } from "./actions";
+import { InstallmentEditor } from "./installment-editor";
 
 type Tab = "stats" | "phones" | "settings";
 const tabs: [Tab, string][] = [
@@ -11,7 +12,9 @@ const tabs: [Tab, string][] = [
   ["settings", "Sozlamalar"],
 ];
 
-const btn = "h-10 shrink-0 rounded-full bg-porcelain pop px-4 text-sm font-bold active:opacity-80";
+const btnBase = "h-10 shrink-0 rounded-full px-4 text-sm font-bold active:opacity-80";
+const btn = `${btnBase} bg-porcelain pop`;
+const btnAccent = `${btnBase} bg-accent text-on-accent`;
 
 export function AdminApp() {
   // Serverda null, brauzerda Telegram bergan initData (bo'sh bo'lishi mumkin)
@@ -81,6 +84,11 @@ export function AdminApp() {
             placeholder="Telefon qidirish"
             className="h-12 w-full sm:max-w-md rounded-2xl pop bg-porcelain px-3 text-base"
           />
+          {data.installments.length === 0 && data.phones.some((p) => p.installment) && (
+            <p className="mt-3 text-sm text-ink-soft">
+              Bo&apos;lib to&apos;lash hisobi hali ko&apos;rinmaydi: Sozlamalar bo&apos;limida muddat va foizlarni kiriting.
+            </p>
+          )}
           <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {data.phones.map((p) => (
               <li key={p.id} className="pop rounded-2xl bg-porcelain p-3">
@@ -94,6 +102,13 @@ export function AdminApp() {
                   </button>
                   <button className={btn} onClick={() => run(() => setHidden(initData, p.id, p.active))}>
                     {p.active ? "Yashirish" : "Ko'rsatish"}
+                  </button>
+                  <button
+                    aria-pressed={p.installment}
+                    className={p.installment ? btnAccent : btn}
+                    onClick={() => run(() => setInstallment(initData, p.id, !p.installment))}
+                  >
+                    Bo&apos;lib to&apos;lash: {p.installment ? "bor" : "yo'q"}
                   </button>
                   <button
                     className={btn}
@@ -114,6 +129,11 @@ export function AdminApp() {
       {tab === "settings" && (
         <section className="mt-4">
           <ContactEditor key={data.contact} initial={data.contact} onSave={(u) => run(() => setContact(initData, u))} />
+          <InstallmentEditor
+            key={JSON.stringify(data.installments)}
+            initial={data.installments}
+            onSave={(terms) => run(() => setInstallments(initData, terms))}
+          />
           <p className="mt-6 text-sm">
             Kanalga e&apos;lon (hamma uchun): <b>{data.channelOn ? "yoqilgan" : "o'chirilgan"}</b>
           </p>
@@ -152,7 +172,7 @@ function ContactEditor({ initial, onSave }: { initial: string; onSave: (u: strin
       />
       {value && !valid && <p className="mt-1 text-xs text-ink-soft">5–32 ta harf, raqam yoki _ bo&apos;lishi kerak.</p>}
       {valid && clean !== initial && (
-        <button className={`${btn} mt-2 bg-accent text-on-accent`} onClick={() => onSave(clean)}>
+        <button className={`${btnAccent} mt-2`} onClick={() => onSave(clean)}>
           Saqlash
         </button>
       )}

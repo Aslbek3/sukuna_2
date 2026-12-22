@@ -78,6 +78,8 @@ model Product {
   seller      Member    @relation(fields: [sellerId], references: [telegramId])
   featured    Boolean   @default(false)
   active      Boolean   @default(true)
+  // Bo'lib to'lashga beriladimi: har telefon uchun alohida yoqiladi (shartlar Setting'da)
+  installment Boolean   @default(false)
   // Telegram kanaldagi e'lon xabarlari (bot joylagan bo'lsa): sotilganda/o'chirilganda yangilanadi
   telegramMessageIds Int[] @default([])
   createdAt   DateTime  @default(now())

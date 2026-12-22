@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "./db";
 import { getContactUsername } from "./contact";
+import { getInstallmentTerms } from "./installments";
 import type { Prisma } from "@/generated/prisma/client";
 
 export type ProductFilters = {
@@ -101,6 +102,14 @@ export async function getProductBySlug(slug: string) {
   // Yagona aloqa username'i; sozlanmagan bo'lsa, eski sotuvchi username'i
   const contact = (await getContactUsername(db)) ?? product.seller.username;
   return { ...product, contact };
+}
+
+// Bo'lib to'lash shartlari: yoqilgan telefonlar uchun bitta (admin panelda o'zgartiriladi)
+export async function getInstallments() {
+  "use cache";
+  cacheTag("products");
+  cacheLife("hours");
+  return getInstallmentTerms(db);
 }
 
 export async function getRelatedProducts(brand: string, excludeId: string) {
