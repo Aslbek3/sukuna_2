@@ -37,7 +37,7 @@ export function TabBar() {
           </Link>
         );
       })}
-      <ThemeToggle className="flex h-11 w-20 shrink-0 items-center justify-center rounded-full text-sm font-bold text-ink-soft" />
+      <ThemeToggle />
     </nav>
   );
 }
