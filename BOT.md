@@ -45,7 +45,7 @@ cd /sayt/papkasi
 git pull
 npm install
 # Avval bazadan zaxira nusxa oling (pg_dump)!
-npx prisma migrate deploy   # do'konlar olib tashlanadi; telefonlar sotuvchiga o'tadi
+npx prisma migrate deploy   # yangi migratsiya bo'lsa (avval zaxira nusxa oling)
 npm run build
 pm2 restart phone-bazaar    # Mini App (nomi sizda boshqacha bo'lishi mumkin)
 
