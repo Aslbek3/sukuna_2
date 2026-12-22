@@ -10,32 +10,31 @@ function one(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-// Qidiruv + brend/holat/tartib filtrlari + telefonlar to'ri. shopId berilsa, faqat shu do'kon.
-export function Catalog({ basePath, searchParams, shopId }: { basePath: string; searchParams: SearchParams; shopId?: string }) {
+// Qidiruv + brend/holat/tartib filtrlari + telefonlar to'ri. 
+export function Catalog({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
   return (
     <>
       <div className="mt-4">
-        <Suspense fallback={<div className="h-12 rounded-2xl border-2 border-ink bg-porcelain" />}>
+        <Suspense fallback={<div className="h-12 rounded-full bg-porcelain pop" />}>
           <SearchBox basePath={basePath} />
         </Suspense>
       </div>
       <Suspense fallback={<Skeleton />}>
-        <Results basePath={basePath} searchParams={searchParams} shopId={shopId} />
+        <Results basePath={basePath} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Results({ basePath, searchParams, shopId }: { basePath: string; searchParams: SearchParams; shopId?: string }) {
+async function Results({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
   const sp = await searchParams;
   const filters: ProductFilters = {
     q: one(sp.q)?.trim() || undefined,
     brand: one(sp.brand) || undefined,
     sort: (["new", "cheap", "expensive"] as const).find((s) => s === one(sp.sort)),
     condition: (["NEW", "USED"] as const).find((c) => c === one(sp.condition)),
-    shopId,
   };
-  const [products, brands] = await Promise.all([getProducts(filters), getBrands(shopId)]);
+  const [products, brands] = await Promise.all([getProducts(filters), getBrands()]);
 
   const href = (patch: Partial<Record<"q" | "brand" | "sort" | "condition", string | undefined>>) => {
     const next = new URLSearchParams();
@@ -73,15 +72,15 @@ async function Results({ basePath, searchParams, shopId }: { basePath: string; s
       )}
 
       {products.length === 0 ? (
-        <div className="pop mt-8 rounded-2xl bg-porcelain p-8 text-center">
+        <div className="pop mt-8 rounded-3xl bg-porcelain p-8 text-center">
           <p className="font-semibold">Bunday telefon topilmadi.</p>
           <p className="mt-1 text-sm text-ink-soft">Boshqa brend yoki so&apos;zni sinab ko&apos;ring.</p>
           <Link href={basePath} replace className="mt-4 inline-block font-semibold text-ink underline">Hammasini ko&apos;rsatish</Link>
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
-          {products.map((p, i) => (
-            <ProductCard key={p.id} product={p} showShop={!shopId} index={i} />
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} />
           ))}
         </div>
       )}
@@ -96,8 +95,8 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       replace
       scroll={false}
       aria-current={active ? "page" : undefined}
-      className={`flex h-10 shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink px-4 text-sm font-bold ${
-        active ? "bg-accent text-on-accent" : "bg-porcelain text-ink"
+      className={`flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold ${
+        active ? "bg-accent text-on-accent" : "pop bg-porcelain text-ink"
       }`}
     >
       {children}
@@ -124,7 +123,7 @@ function Skeleton() {
     <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6">
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i}>
-          <div className="aspect-[4/5] animate-pulse rounded-2xl bg-porcelain" />
+          <div className="aspect-[4/5] animate-pulse rounded-3xl bg-porcelain" />
           <div className="mt-3 h-4 w-2/3 rounded bg-porcelain" />
         </div>
       ))}

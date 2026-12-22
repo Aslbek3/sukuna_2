@@ -33,13 +33,12 @@ export function inTelegram() {
 const ALLOW_BROWSER = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ALLOW_BROWSER === "true";
 const BOT = process.env.NEXT_PUBLIC_BOT_USERNAME;
 
-// Kanal tugmasidan kelgan havola: startapp=p_<slug> (telefon) yoki s_<slug> (do'kon)
+// Kanal tugmasidan kelgan havola: startapp=p_<slug> (telefon)
 const ENTRY_KEY = "tg-entry";
 
 function startPath(param?: string) {
   if (!param) return null;
   if (/^p_[a-z0-9-]+$/.test(param)) return `/phones/${param.slice(2)}`;
-  if (/^s_[a-z0-9-]+$/.test(param)) return `/shop/${param.slice(2)}`;
   return null;
 }
 
@@ -75,7 +74,7 @@ export function TgInit() {
   useEffect(() => {
     const back = window.Telegram?.WebApp?.BackButton;
     if (!back) return;
-    const root = pathname === "/" || pathname === "/shops";
+    const root = pathname === "/";
     const go = () => {
       // Havoladan to'g'ridan-to'g'ri ochilgan sahifada orqaga qaytadigan tarix yo'q: bosh sahifaga o'tamiz
       if (sessionStorage.getItem(ENTRY_KEY) === pathname) {

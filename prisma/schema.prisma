@@ -17,39 +17,31 @@ enum Condition {
   USED
 }
 
-// ---------- Do'konlar va sotuvchilar ----------
+// ---------- Sotuvchilar ----------
 
-model Shop {
-  id              String   @id @default(cuid())
-  slug            String   @unique
-  name            String
-  description     String   @default("")
-  // Xaridor "Sotuvchiga yozish" bosganda shu Telegram username'ga o'tadi (@ belgisiz)
-  telegramUsername String?
-  // Shu do'kon telefonlari kanalga e'lon qilinsinmi (umumiy tugma ham yoqilgan bo'lishi kerak)
-  postToChannel   Boolean  @default(true)
-  active          Boolean  @default(true)
-  // Sotuvchini do'konga ulash havolasi uchun bir martalik kod
-  inviteToken     String?  @unique
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+// Telegram'dagi superadmin va sotuvchilar. Har telefon bitta sotuvchiga bog'lanadi;
+// xaridor "Sotuvchiga yozish" bosganda sotuvchining Telegram username'iga o'tadi.
+// Manfiy telegramId: eski do'kondan ko'chirilgan, hali botga kirmagan sotuvchi (o'rinbosar).
+model Member {
+  telegramId     BigInt   @id
+  role           Role     @default(SELLER)
+  // Telegram username (@ belgisiz): xaridorlar shu orqali yozadi
+  username       String?
+  // Mini App va kanal e'lonida ko'rinadigan nom
+  name           String?
+  // Shu sotuvchi telefonlari kanalga e'lon qilinsinmi (umumiy tugma ham yoqilgan bo'lishi kerak)
+  postToChannel  Boolean  @default(true)
+  // false bo'lsa, sotuvchi botga kira olmaydi va telefonlari Mini App'da ko'rinmaydi
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
 
   products Product[]
-  members  Member[]
 }
 
-// Telegram'dagi superadmin va sotuvchilar. Sotuvchi bitta do'konga bog'lanadi.
-model Member {
-  telegramId BigInt   @id
-  role       Role     @default(SELLER)
-  shopId     String?
-  username   String?
-  name       String?
-  createdAt  DateTime @default(now())
-
-  shop Shop? @relation(fields: [shopId], references: [id], onDelete: SetNull)
-
-  @@index([shopId])
+// Sotuvchini qo'shish uchun bir martalik havola kodi (superadmin yaratadi)
+model Invite {
+  token     String   @id
+  createdAt DateTime @default(now())
 }
 
 // Umumiy sozlamalar (masalan, kanalga e'lon qilish yoqilgan/o'chirilgan)
@@ -79,8 +71,8 @@ model Product {
   camera      String?
   battery     String?
   processor   String?
-  shopId      String
-  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  sellerId    BigInt
+  seller      Member    @relation(fields: [sellerId], references: [telegramId])
   featured    Boolean   @default(false)
   active      Boolean   @default(true)
   // Telegram kanaldagi e'lon xabarlari (bot joylagan bo'lsa): sotilganda/o'chirilganda yangilanadi
@@ -89,7 +81,7 @@ model Product {
   updatedAt   DateTime  @updatedAt
 
   @@index([brand])
-  @@index([shopId, active])
+  @@index([sellerId, active])
   @@index([active, createdAt])
 }
 

@@ -21,7 +21,7 @@ const manrope = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Phone Bazaar", template: "%s — Phone Bazaar" },
-  description: "Telefonlar bozori: do'konlar, narxlar va sotuvchiga tezkor yozish.",
+  description: "Telefonlar bozori: telefonlar, narxlar va sotuvchiga tezkor yozish.",
   robots: { index: false, follow: false },
 };
 
@@ -31,8 +31,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff6e8" },
-    { media: "(prefers-color-scheme: dark)", color: "#14100d" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f3fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
   ],
 };
 

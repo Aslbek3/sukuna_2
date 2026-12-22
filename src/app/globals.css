@@ -1,34 +1,33 @@
 @import "tailwindcss";
 
+/* Oq ko'rinish: yumshoq binafsha. Qora ko'rinish: qora fon va neon yashil. */
 :root {
-  --paper: #fff6e8;
-  --ink: #000000;
-  --ink-soft: #595959;
+  --paper: #f4f3fa;
+  --ink: #1b1b2f;
+  --ink-soft: #77759a;
   --porcelain: #ffffff;
-  --line: #cfcfcf;
-  --accent: #ff5a1f;
+  --line: #e4e1f5;
+  --accent: #6c4cf5;
   --on-accent: #ffffff;
-  --sun: #ffd23f;
-  --tint-1: #ffd9c9;
-  --tint-2: #d5f2e0;
-  --tint-3: #fff0b8;
-  --tint-4: #d6e6ff;
+  --media: linear-gradient(160deg, #ece8ff, #f8e9f3);
+  --card-edge: 0 0 0 transparent;
+  --card-shadow: 0 4px 16px rgba(27, 27, 47, 0.08);
+  --btn-shadow: 0 8px 20px rgba(108, 76, 245, 0.3);
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --paper: #14100d;
-  --ink: #ffffff;
-  --ink-soft: #a3a3a3;
-  --porcelain: #211b16;
-  --line: #3a3a3a;
-  --accent: #ff7a45;
-  --on-accent: #000000;
-  --sun: #ffd23f;
-  --tint-1: #4a2a1d;
-  --tint-2: #1f3a2b;
-  --tint-3: #453b14;
-  --tint-4: #1d2f4d;
+  --paper: #0b0b0f;
+  --ink: #f2f2f5;
+  --ink-soft: #8b8b97;
+  --porcelain: #14141a;
+  --line: #26262f;
+  --accent: #c6ff3d;
+  --on-accent: #0b0b0f;
+  --media: radial-gradient(circle at 50% 55%, #2a2a36, #14141a 70%);
+  --card-edge: 0 0 0 1px #23232c;
+  --card-shadow: 0 0 0 transparent;
+  --btn-shadow: 0 0 28px rgba(198, 255, 61, 0.3);
   color-scheme: dark;
 }
 
@@ -40,11 +39,6 @@ html[data-theme="dark"] {
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
-  --color-sun: var(--sun);
-  --color-tint-1: var(--tint-1);
-  --color-tint-2: var(--tint-2);
-  --color-tint-3: var(--tint-3);
-  --color-tint-4: var(--tint-4);
 
   --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -58,8 +52,23 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* Karta: oq ko'rinishda yumshoq soya, qora ko'rinishda ingichka chiziq */
+.pop {
+  box-shadow: var(--card-edge), var(--card-shadow);
+}
+
+/* Telefon rasmi orqasidagi fon */
+.media-bg {
+  background: var(--media);
+}
+
+/* Asosiy tugma (Sotuvchiga yozish) */
+.btn-glow {
+  box-shadow: var(--btn-shadow);
 }
 
 /* Gorizontal ro'yxatlarda aylantirish chizig'i ko'rinmasin */
@@ -77,10 +86,4 @@ body {
     animation: none !important;
     transition: none !important;
   }
-}
-
-/* Qalin chiziq va siljigan soya: kartalar, tugmalar, qidiruv */
-.pop {
-  border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
 }

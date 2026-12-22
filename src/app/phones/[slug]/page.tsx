@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductBySlug, getRelatedProducts } from "@/lib/products";
 import { conditionLabels } from "@/lib/format";
@@ -20,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <main className="px-4 pt-4">
-      <Suspense fallback={<div className="aspect-square animate-pulse rounded-3xl bg-porcelain" />}>
+      <Suspense fallback={<div className="aspect-square animate-pulse rounded-xl bg-porcelain" />}>
         <ProductDetails params={params} />
       </Suspense>
     </main>
@@ -30,7 +29,7 @@ export default function ProductPage({ params }: { params: Params }) {
 async function ProductDetails({ params }: { params: Params }) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const related = await getRelatedProducts(product.shopId, product.id);
+  const related = await getRelatedProducts(product.sellerId, product.id);
   const inStock = product.stock > 0;
 
   const specs: [string, string | null][] = [
@@ -45,8 +44,8 @@ async function ProductDetails({ params }: { params: Params }) {
     ["Protsessor", product.processor],
   ];
 
-  const message = `Salom! ${product.name}${product.storage ? ` ${product.storage}` : ""}${product.color ? `, ${product.color}` : ""} (${product.shop.name}) haqida so'ramoqchi edim.`;
-  const chat = sellerChatUrl(product.shop.telegramUsername, message);
+  const message = `Salom! ${product.name}${product.storage ? ` ${product.storage}` : ""}${product.color ? `, ${product.color}` : ""} haqida so'ramoqchi edim.`;
+  const chat = sellerChatUrl(product.seller.username, message);
 
   return (
     <>
@@ -59,33 +58,34 @@ async function ProductDetails({ params }: { params: Params }) {
           .join(", ")}
       </p>
 
-      <div className="pop mt-4 inline-block rounded-xl bg-sun px-3 py-1 text-black">
+      <div className="mt-4">
         <Price value={product.price} old={product.oldPrice} size="xl" />
       </div>
       <p className={`mt-2 text-sm font-semibold ${inStock ? "text-ink" : "text-ink-soft line-through"}`}>
         {inStock ? "Sotuvda bor" : "Sotilgan"}
       </p>
 
-      <Link href={`/shop/${product.shop.slug}`} className="mt-4 flex items-center gap-3 pop rounded-2xl bg-porcelain p-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent font-display font-bold text-on-accent">
-          {product.shop.name.slice(0, 1).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs text-ink-soft">Sotuvchi</span>
-          <span className="block truncate font-semibold">{product.shop.name}</span>
-        </span>
-        <span aria-hidden className="text-xl text-ink-soft">›</span>
-      </Link>
+      {product.seller.name && (
+        <div className="mt-4 flex items-center gap-3 pop rounded-3xl bg-porcelain p-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent font-display font-bold text-on-accent">
+            {product.seller.name.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-ink-soft">Sotuvchi</span>
+            <span className="block truncate font-semibold">{product.seller.name}</span>
+          </span>
+        </div>
+      )}
 
       <div className="mt-4">
         {chat ? (
           <ChatButton href={chat} />
         ) : (
-          <p className="rounded-2xl bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
+          <p className="rounded-xl bg-porcelain p-4 text-sm text-ink-soft">Sotuvchining Telegram manzili hali kiritilmagan.</p>
         )}
       </div>
 
-      <dl className="mt-6 divide-y divide-line border-y-2 border-ink">
+      <dl className="mt-6 pop divide-y divide-line rounded-3xl bg-porcelain px-4">
         {specs
           .filter(([, v]) => v)
           .map(([k, v]) => (
@@ -105,10 +105,10 @@ async function ProductDetails({ params }: { params: Params }) {
 
       {related.length > 0 && (
         <section className="mt-10">
-          <h2 className="font-display text-base font-bold tracking-tight">Shu do&apos;kondan yana</h2>
+          <h2 className="font-display text-base font-bold tracking-tight">Shu sotuvchidan yana</h2>
           <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
-            {related.map((p, i) => (
-              <ProductCard key={p.id} product={p} showShop={false} index={i} />
+            {related.map((p) => (
+              <ProductCard key={p.id} product={p} showSeller={false} />
             ))}
           </div>
         </section>

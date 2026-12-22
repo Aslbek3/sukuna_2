@@ -1,4 +1,4 @@
-// Namuna ma'lumotlar: ikkita do'kon va bir nechta telefon (faqat lokal sinash uchun).
+// Namuna ma'lumotlar: ikkita sotuvchi va bir nechta telefon (faqat lokal sinash uchun).
 // Ishga tushirish: npm run seed
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -34,26 +34,26 @@ function slugify(text: string) {
   return text.toLowerCase().replace(/['ʻʼ‘’`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-const shops = [
-  { slug: "mobil-olam", name: "Mobil Olam", description: "Yangi va ishlatilgan telefonlar, Chilonzor.", telegramUsername: "mobil_olam_demo" },
-  { slug: "smart-market", name: "Smart Market", description: "Samsung va Xiaomi rasmiy kafolat bilan.", telegramUsername: "smart_market_demo" },
+const sellers = [
+  { telegramId: BigInt(-1001), name: "Mobil Olam", username: "mobil_olam_demo" },
+  { telegramId: BigInt(-1002), name: "Smart Market", username: "smart_market_demo" },
 ];
 
 async function main() {
   if (process.env.SEED_SAMPLE_PRODUCTS === "false") return;
 
-  const shopIds: string[] = [];
-  for (const s of shops) {
-    const shop = await db.shop.upsert({ where: { slug: s.slug }, update: {}, create: s });
-    shopIds.push(shop.id);
+  const sellerIds: bigint[] = [];
+  for (const s of sellers) {
+    const m = await db.member.upsert({ where: { telegramId: s.telegramId }, update: {}, create: { ...s, role: "SELLER" } });
+    sellerIds.push(m.telegramId);
   }
 
   for (const p of phones) {
     const slug = slugify(`${p.name} ${p.storage} ${p.color}`);
-    const shopId = shopIds[p.brand === "Apple" || p.brand === "Google" ? 0 : 1];
+    const sellerId = sellerIds[p.brand === "Apple" || p.brand === "Google" ? 0 : 1];
     const existing = await db.product.findUnique({ where: { slug } });
     if (existing) {
-      if (existing.shopId !== shopId) await db.product.update({ where: { id: existing.id }, data: { shopId } });
+      if (existing.sellerId !== sellerId) await db.product.update({ where: { id: existing.id }, data: { sellerId } });
       continue;
     }
     const image = await db.image.create({
@@ -61,7 +61,7 @@ async function main() {
     });
     await db.product.create({
       data: {
-        shopId,
+        sellerId,
         slug,
         name: p.name,
         brand: p.brand,
@@ -85,7 +85,7 @@ async function main() {
       },
     });
   }
-  console.log(`${shops.length} ta do'kon, ${phones.length} ta namuna telefon tayyor`);
+  console.log(`${sellers.length} ta sotuvchi, ${phones.length} ta namuna telefon tayyor`);
 }
 
 main()

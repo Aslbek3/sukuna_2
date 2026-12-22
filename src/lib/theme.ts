@@ -11,7 +11,7 @@ export function currentTheme(): Theme {
   return typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
-const COLORS = { light: "#fff6e8", dark: "#14100d" } as const;
+const COLORS = { light: "#f4f3fa", dark: "#0b0b0f" } as const;
 
 export function applyTheme(theme: Theme, save: boolean) {
   document.documentElement.dataset.theme = theme;
