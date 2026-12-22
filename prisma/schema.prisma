@@ -47,6 +47,13 @@ model Invite {
   createdAt DateTime @default(now())
 }
 
+// Botda boshlangan, hali joylanmagan e'lon (bot/drafts.ts): bot qayta ishga tushganda davom ettiriladi
+model BotDraft {
+  telegramId BigInt   @id
+  data       Json
+  updatedAt  DateTime @updatedAt
+}
+
 // Umumiy sozlamalar (masalan, kanalga e'lon qilish yoqilgan/o'chirilgan)
 model Setting {
   key       String   @id

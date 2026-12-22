@@ -27,6 +27,11 @@ Mini App → Admin → Sozlamalar → «Bo'lib to'lash shartlari»: har muddat (
 
 Bo'lib to'lash har telefon uchun ixtiyoriy va boshida o'chiq. Yoqish: yangi telefon qo'shganda bot so'raydi (shartlar kiritilgan bo'lsa), keyin esa botdagi 📋 Ro'yxat yoki Admin → Telefonlar orqali. Hisoblagich faqat hisoblaydi, to'lov qabul qilmaydi.
 
+## Bir vaqtda ishlash va qayta ishga tushish
+
+- Turli odamlarning xabarlari parallel bajariladi: bir admin rasm yuklayotganda boshqalar kutmaydi. Bitta odamning xabarlari esa yuborilgan tartibda bajariladi.
+- Boshlangan, hali joylanmagan e'lon bazada (`BotDraft`) saqlanadi. Bot qayta ishga tushsa, suhbat to'xtagan joyidan davom etadi. Joylash paytida uzilgan bo'lsa, bot «Joylash» tugmasini qayta yuboradi. 7 kundan eski chala e'lon o'chiriladi.
+
 ## Kanalga e'lon: yoqish va o'chirish
 
 Kanalga e'lon: ⚙️ Boshqaruv → «Kanalga e'lonni yoqish/o'chirish». O'chiq bo'lsa, telefon baribir Mini App'ga qo'shiladi, faqat kanalga e'lon qilinmaydi. Avval tushgan e'lonlar «Sotildi» va «O'chirish» da baribir yangilanadi.

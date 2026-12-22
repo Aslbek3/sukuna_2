@@ -2,16 +2,19 @@
 // Xaridorlar botda faqat Mini App tugmasini ko'radi.
 // Ishga tushirish: npm run bot  (long polling, alohida jarayon)
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import { Bot, InlineKeyboard, Keyboard, GrammyError, type Context } from "grammy";
+import { run, sequentialize, type RunnerHandle } from "@grammyjs/runner";
 import type { InputMediaPhoto, Message } from "grammy/types";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, type Product, type Member } from "../src/generated/prisma/client";
+import { Prisma, PrismaClient, type Product, type Member } from "../src/generated/prisma/client";
 import { slugify } from "../src/lib/slug";
 import { formatPrice, conditionLabels } from "../src/lib/format";
 import { buildCaption, channelButtons, escapeHtml, miniAppLink, type AdFields } from "../src/lib/channel-post";
 import { getContactUsername, CONTACT_KEY } from "../src/lib/contact";
 import { getInstallmentTerms } from "../src/lib/installments";
 import { recordSale } from "../src/lib/sales";
+import { DraftStore, ORDER, type Draft, type Restored, type Step } from "./drafts";
 import { guessBrand, imageIdFromUrl, parsePrice, parseUsername } from "./text";
 
 // ---------- Sozlamalar (.env) ----------
@@ -125,27 +128,7 @@ async function channelAllowed() {
 
 // ---------- Yangi telefon qo'shish suhbati ----------
 
-type Step = "photos" | "name" | "brand" | "price" | "storage" | "color" | "condition" | "description" | "installment" | "confirm";
-const ORDER: Step[] = ["photos", "name", "brand", "price", "storage", "color", "condition", "description", "installment", "confirm"];
-
-type Draft = {
-  step: Step;
-  editing: boolean; // bitta maydonni tahrirlayapti: javobdan keyin tasdiqlashga qaytadi
-  photos: string[]; // Telegram file_id
-  name?: string;
-  brand?: string;
-  price?: number;
-  storage?: string | null;
-  color?: string | null;
-  condition?: "NEW" | "USED";
-  description?: string | null;
-  installment?: boolean;
-  photoTimer?: ReturnType<typeof setTimeout>;
-  publishing?: boolean;
-  productId?: string; // bazaga yozilgan bo'lsa: "Qayta urinish" yangisini yaratmaydi
-};
-
-const drafts = new Map<number, Draft>();
+const drafts = new DraftStore(db);
 
 // Matn kutilayotgan boshqa so'rovlar (aloqa username, joylangan telefon narxi va tavsifi)
 type PromptBody =
@@ -182,7 +165,7 @@ function menuFor(a: Actor) {
 }
 
 function newDraft(): Draft {
-  return { step: "photos", editing: false, photos: [] };
+  return { step: "photos", editing: false, photos: [], productId: randomUUID() };
 }
 
 function advance(d: Draft) {
@@ -298,6 +281,18 @@ async function uniqueSlug(d: Draft) {
   let slug = base;
   for (let n = 2; await db.product.findUnique({ where: { slug } }); n++) slug = `${base}-${n}`;
   return slug;
+}
+
+// Ikki superadmin bir vaqtda bir xil telefon qo'shsa, slug band bo'lib qolishi mumkin: keyingisini olamiz
+async function createProduct(d: Draft, data: Omit<Prisma.ProductUncheckedCreateInput, "slug">) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await db.product.create({ data: { ...data, slug: await uniqueSlug(d) }, include: { seller: true } });
+    } catch (e) {
+      const taken = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+      if (!taken || attempt >= 5) throw e;
+    }
+  }
 }
 
 // Mini App keshini yangilash (aks holda yangi telefon 1 soatgacha kechikib chiqadi)
@@ -426,29 +421,25 @@ async function publish(ctx: MyContext, d: Draft) {
         const img = await db.image.create({ data: { mimeType, data } });
         imageIds.push(img.id);
       }
-      product = await db.product.create({
-        data: {
-          sellerId: seller.telegramId,
-          slug: await uniqueSlug(d),
-          name: d.name!,
-          brand: d.brand!,
-          price: d.price!,
-          storage: d.storage ?? null,
-          color: d.color ?? null,
-          condition: d.condition ?? "NEW",
-          description: d.description ?? "",
-          installment: d.installment ?? false,
-          stock: 1,
-          images: imageIds.map((id) => `/api/images/${id}`),
-        },
-        include: { seller: true },
+      product = await createProduct(d, {
+        id: d.productId,
+        sellerId: seller.telegramId,
+        name: d.name!,
+        brand: d.brand!,
+        price: d.price!,
+        storage: d.storage ?? null,
+        color: d.color ?? null,
+        condition: d.condition ?? "NEW",
+        description: d.description ?? "",
+        installment: d.installment ?? false,
+        stock: 1,
+        images: imageIds.map((id) => `/api/images/${id}`),
       });
     } catch (e) {
       // Yarim yuklangan rasmlar bazada qolib ketmasin
       if (imageIds.length) await db.image.deleteMany({ where: { id: { in: imageIds } } }).catch(() => {});
       throw e;
     }
-    d.productId = product.id;
   }
   const refreshed = await refreshApp();
 
@@ -583,6 +574,25 @@ async function showAdminPanel(ctx: MyContext, edit = false) {
 
 // ---------- Bot ----------
 
+// Turli odamlarning xabarlari parallel bajariladi (biri rasm yuklayotganda boshqalar kutmaydi),
+// bitta odamniki esa yuborilgan tartibda, birin-ketin. Bitta telefon ustidagi ishlar (joylash, sotildi, narx)
+// ikki admindan kelsa ham birin-ketin boradi: aks holda kanal e'lonida eski holat qolib ketishi mumkin.
+const PRODUCT_BUTTON = /^(?:sold|back|del|delok|inst:on|inst:off|ed:clear):(.+)$/;
+
+function orderKeys(ctx: Context) {
+  if (!ctx.from) return [];
+  const uid = ctx.from.id;
+  const prompt = prompts.get(uid);
+  const productIds = [
+    PRODUCT_BUTTON.exec(ctx.callbackQuery?.data ?? "")?.[1],
+    prompt && "productId" in prompt ? prompt.productId : undefined,
+    drafts.get(uid)?.productId,
+  ];
+  return [`u:${uid}`, ...new Set(productIds.filter((id) => !!id).map((id) => `p:${id}`))];
+}
+
+bot.use(sequentialize(orderKeys));
+
 // Faqat shaxsiy chat. Har bir so'rov uchun rol aniqlanadi.
 bot.use(async (ctx, next) => {
   if (ctx.chat?.type !== "private" || !ctx.from) return;
@@ -631,6 +641,15 @@ bot.use(async (ctx, next) => {
   if (isStaff(ctx.actor)) return next();
   if (ctx.callbackQuery) return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   return sendStart(ctx);
+});
+
+// Har bir amaldan keyin chala e'lon bazaga yoziladi: bot qayta ishga tushsa ham davom ettirish mumkin
+bot.use(async (ctx, next) => {
+  try {
+    await next();
+  } finally {
+    await drafts.save(ctx.from!.id);
+  }
 });
 
 async function startDraft(ctx: MyContext) {
@@ -683,6 +702,16 @@ bot.on("message:document", (ctx) =>
   ctx.reply("Rasmni fayl emas, oddiy rasm (📷 Photo) qilib yuboring: yuborishda «Siqish / Compress» belgisini qoldiring."),
 );
 
+const photosDoneKeyboard = (d: Draft) =>
+  new InlineKeyboard().text(`✅ Tayyor (${d.photos.length} ta rasm)`, "w:photos-done");
+
+async function sendPhotosNotice(uid: number, d: Draft) {
+  const more = d.photos.length >= MAX_PHOTOS ? "Rasmlar soni chegarasiga yetdi." : "Yana rasm yuborishingiz mumkin.";
+  await bot.api.sendMessage(uid, `📸 ${d.photos.length} ta rasm qabul qilindi. ${more}`, {
+    reply_markup: photosDoneKeyboard(d),
+  });
+}
+
 // Rasmlar. Bo'sh turganda rasm yuborilsa, yangi telefon boshlanadi (sotuvchi uchun).
 bot.on("message:photo", async (ctx) => {
   const uid = ctx.from.id;
@@ -706,9 +735,9 @@ bot.on("message:photo", async (ctx) => {
   d.photoTimer = setTimeout(() => {
     draft.photoTimer = undefined;
     if (drafts.get(uid) !== draft || draft.step !== "photos") return;
-    const kb = new InlineKeyboard().text(`✅ Tayyor (${draft.photos.length} ta rasm)`, "w:photos-done");
-    const more = draft.photos.length >= MAX_PHOTOS ? "Rasmlar soni chegarasiga yetdi." : "Yana rasm yuborishingiz mumkin.";
-    ctx.reply(`📸 ${draft.photos.length} ta rasm qabul qilindi. ${more}`, { reply_markup: kb }).catch(console.error);
+    sendPhotosNotice(uid, draft)
+      .then(() => drafts.save(uid))
+      .catch(console.error);
   }, 1200);
 });
 
@@ -785,6 +814,7 @@ bot.callbackQuery("w:pub", async (ctx) => {
   if (!d || d.step !== "confirm" || d.publishing) return ctx.answerCallbackQuery();
   if (!isStaff(ctx.actor)) return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   d.publishing = true;
+  await drafts.save(ctx.from.id); // shu yerdan keyin bot to'xtab qolsa, qayta ishga tushganda davom ettirish taklif qilinadi
   await ctx.answerCallbackQuery({ text: "Joylanmoqda…" });
   await ctx.editMessageReplyMarkup().catch(() => {});
   try {
@@ -842,7 +872,8 @@ bot.on("message:text", async (ctx) => {
   }
   switch (d.step) {
     case "photos":
-      return ctx.reply(d.photos.length ? "Rasmlar tayyor bo'lsa, «Tayyor» tugmasini bosing." : "Avval rasm yuboring.");
+      if (!d.photos.length) return ctx.reply("Avval rasm yuboring.");
+      return ctx.reply("Rasmlar tayyor bo'lsa, «Tayyor» tugmasini bosing.", { reply_markup: photosDoneKeyboard(d) });
     case "name":
       if (text.length < 2 || text.length > 120) return ctx.reply("Nom 2–120 belgi bo'lsin.");
       d.name = text;
@@ -994,6 +1025,32 @@ bot.catch((err) => {
 
 // ---------- Ishga tushirish ----------
 
+// Bot to'xtaganda joylash yoki rasm qabul qilish uzilib qolgan bo'lsa, egasiga davom ettirish tugmasini yuboradi.
+// Boshqa chala e'lonlar jimgina tiklanadi: suhbat to'xtagan joyidan davom etadi.
+async function resumeInterrupted({ uid, draft, interrupted }: Restored) {
+  if (!interrupted) return;
+  if (interrupted === "photos") await sendPhotosNotice(uid, draft);
+  else {
+    const name = escapeHtml(draft.name ?? "Telefon");
+    const product = draft.productId ? await db.product.findUnique({ where: { id: draft.productId } }) : null;
+    if (product && (product.telegramMessageIds.length || !(await channelAllowed()))) {
+      drafts.delete(uid);
+      await bot.api.sendMessage(uid, `✅ <b>${name}</b> Mini App'ga qo'shilgan.`, { parse_mode: "HTML" });
+    } else {
+      const text = product
+        ? `⚠️ Bot qayta ishga tushdi. <b>${name}</b> Mini App'ga qo'shilgan, lekin kanal e'loni yakunlanmay qolgan bo'lishi mumkin. Avval kanalni tekshiring: e'lon chiqmagan bo'lsa, joylang.`
+        : `⚠️ Bot qayta ishga tushdi, <b>${name}</b> hali joylanmagan. Ma'lumotlar saqlangan.`;
+      const kb = new InlineKeyboard()
+        .text(product ? "📣 Kanalga joylash" : "🔁 Joylash", "w:pub")
+        .text(product ? "Shart emas" : "❌ Bekor qilish", "w:cancel");
+      await bot.api.sendMessage(uid, text, { parse_mode: "HTML", reply_markup: kb });
+    }
+  }
+  await drafts.save(uid);
+}
+
+const STOP_WAIT_MS = 20_000; // to'xtatilganda boshlangan ishlar (rasm yuklash) tugashini shuncha kutamiz
+
 async function main() {
   await db.$connect();
   await bot.init();
@@ -1018,19 +1075,33 @@ async function main() {
   if (!CHANNEL_ID) console.warn("Ogohlantirish: TELEGRAM_CHANNEL_ID yo'q, kanalga e'lon qilinmaydi.");
   if (!REVALIDATE_SECRET) console.warn("Ogohlantirish: REVALIDATE_SECRET yo'q, yangi telefon Mini App'da 1 soatgacha kechikishi mumkin.");
 
+  // Xabarlarni qabul qilishdan oldin tiklaymiz: aks holda birinchi javob e'lonsiz qabul qilinadi
+  const restored = await drafts.load(SUPERADMIN_IDS);
+  for (const r of restored) {
+    await resumeInterrupted(r).catch((e) => console.error("Chala e'lon haqida yozib bo'lmadi:", e instanceof Error ? e.message : e));
+  }
+
+  await bot.api.deleteWebhook();
+  const runner = run(bot, { runner: { fetch: { allowed_updates: ["message", "callback_query"] } } });
+  handleStop(runner);
+  console.log(`Bot ishga tushdi: @${botUsername}. Superadminlar: ${[...SUPERADMIN_IDS].join(", ")}`);
+  await runner.task();
+}
+
+function handleStop(runner: RunnerHandle) {
+  let stopping = false;
   const stop = async () => {
-    await bot.stop();
+    if (stopping) return; // npm va pm2 signalni bir necha marta yuborishi mumkin
+    stopping = true;
+    await runner.stop();
+    const deadline = Date.now() + STOP_WAIT_MS;
+    while (runner.size() > 0 && Date.now() < deadline) await sleep(100);
+    await drafts.flush();
     await db.$disconnect();
     process.exit(0);
   };
-  process.once("SIGINT", stop);
-  process.once("SIGTERM", stop);
-
-  await bot.start({
-    drop_pending_updates: false,
-    allowed_updates: ["message", "callback_query"],
-    onStart: (me) => console.log(`Bot ishga tushdi: @${me.username}. Superadminlar: ${[...SUPERADMIN_IDS].join(", ")}`),
-  });
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
 }
 
 main().catch((e) => {

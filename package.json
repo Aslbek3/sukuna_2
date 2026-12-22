@@ -12,9 +12,11 @@
     "db:migrate": "prisma migrate deploy",
     "build:local": "next build",
     "local": "node scripts/local.mjs",
-    "bot": "tsx bot/index.ts"
+    "bot": "tsx bot/index.ts",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "@grammyjs/runner": "^2.0.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "grammy": "^1.48.0",
