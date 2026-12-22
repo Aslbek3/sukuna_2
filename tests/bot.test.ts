@@ -29,7 +29,7 @@ async function startBot() {
       TELEGRAM_ADMIN_IDS: `${ADMIN},${ADMIN2}`,
       TELEGRAM_CHANNEL_ID: "-100500",
       TELEGRAM_API_ROOT: root,
-      MINIAPP_URL: "",
+      MINIAPP_URL: "https://sinov.example",
       SITE_URL: "",
       SITE_INTERNAL_URL: "",
       REVALIDATE_SECRET: "",
@@ -235,6 +235,42 @@ test("bir admin narxni, ikkinchisi «Sotildi»ni bir vaqtda bossa, kanalda oxirg
   await tg.waitFor(ADMIN2, /SOTILDI/, at);
   assert.match(tg.captions.get(77)!, /SOTILDI/);
   assert.match(tg.captions.get(77)!, /3 000 000/);
+});
+
+const panel = (c: { body: Record<string, unknown> }) =>
+  ((c.body.reply_markup as { keyboard?: { text: string }[][] } | undefined)?.keyboard ?? []).map((row) => row.map((b) => b.text));
+
+test("pastki panel: admin hamma tugmani, e'lon paytida faqat bekor qilishni, xaridor Mini App'ni ko'radi", async () => {
+  await startBot();
+  const send = async (uid: number, text: string, expect: RegExp) => {
+    const at = tg.calls.length;
+    tg.push(tg.text(uid, text));
+    return tg.waitFor(uid, expect, at);
+  };
+  const menu = [["➕ Yangi telefon", "📋 Ro'yxat"], ["⚙️ Boshqaruv", "ℹ️ Yordam"], ["🛍 Mini App"]];
+  assert.deepEqual(panel(await send(ADMIN, "/start", /Salom/)), menu);
+  assert.deepEqual(panel(await send(ADMIN, "ℹ️ Yordam", /Salom/)), menu);
+  assert.match(JSON.stringify((await send(ADMIN, "🛍 Mini App", /ochish uchun/)).body.reply_markup), /inline_keyboard.*web_app/);
+  assert.deepEqual(panel(await send(ADMIN, "➕ Yangi telefon", /rasmlarini yuboring/)), [["❌ Bekor qilish"]]);
+  assert.deepEqual(panel(await send(ADMIN, "❌ Bekor qilish", /^Bekor qilindi/)), menu);
+  assert.equal(await db.botDraft.count(), 0);
+  await send(ADMIN, "⚙️ Boshqaruv", /Boshqaruv/);
+  assert.deepEqual(panel(await send(BUYER, "/start", /Salom/)), [["🛍 Telefonlarni ko'rish"]]);
+});
+
+test("narx so'ralganda bekor qilingach, yozilgan matn narx deb olinmaydi", async () => {
+  await addPhone("poco");
+  await startBot();
+  for (const cancel of [tg.press(ADMIN, "pr:cancel"), tg.text(ADMIN, "/bekor"), tg.text(ADMIN, "❌ Bekor qilish")]) {
+    let at = tg.calls.length;
+    tg.push(tg.press(ADMIN, "ed:price:poco"));
+    await tg.waitFor(ADMIN, /Yangi narxni yozing/, at);
+    at = tg.calls.length;
+    tg.push(cancel, tg.text(ADMIN, "9 mln"));
+    await tg.waitFor(ADMIN, /^Bekor qilindi/, at);
+    await tg.waitFor(ADMIN, /telefon topilmadi/, at);
+  }
+  assert.equal((await db.product.findUniqueOrThrow({ where: { id: "poco" } })).price, 2000);
 });
 
 test("oddiy to'xtatishda boshlangan joylash oxirigacha bajariladi", async () => {

@@ -153,16 +153,25 @@ function getPrompt(uid: number) {
 
 // Menyu tugmasi yoki buyruq bosilsa, kutilayotgan javob (nom, username, narx, tavsif) bekor bo'ladi:
 // aks holda keyingi oddiy matn (masalan qidiruv) noto'g'ri qabul qilinadi.
-const MENU_LABELS = new Set(["➕ Yangi telefon", "📋 Ro'yxat", "⚙️ Boshqaruv"]);
+const MENU = { add: "➕ Yangi telefon", list: "📋 Ro'yxat", admin: "⚙️ Boshqaruv", app: "🛍 Mini App", help: "ℹ️ Yordam" };
+const MENU_LABELS = new Set(Object.values(MENU));
+const CANCEL = "❌ Bekor qilish";
 
 const SKIP = "w:skip";
 
+// Xabar yozish maydoni ostidagi doimiy panel: buyruqlarni yozish shart emas
 function menuFor(a: Actor) {
-  const kb = new Keyboard().text("➕ Yangi telefon").text("📋 Ro'yxat");
-  if (a.kind === "super") kb.text("⚙️ Boshqaruv");
-  if (miniAppHttps) kb.webApp("🛍 Mini App", miniAppHttps);
+  const kb = new Keyboard();
+  if (!isStaff(a)) return miniAppHttps ? kb.webApp("🛍 Telefonlarni ko'rish", miniAppHttps).resized().persistent() : undefined;
+  kb.text(MENU.add).text(MENU.list).row().text(MENU.admin).text(MENU.help);
+  // Panel tugmasidan to'g'ridan-to'g'ri ochilsa, Telegram kimligini bermaydi va Admin bo'limi chiqmaydi.
+  // Shuning uchun bu oddiy tugma: bot javobida Mini App'ni ochadigan tugma yuboradi.
+  if (miniAppHttps) kb.row().text(MENU.app);
   return kb.resized().persistent();
 }
+
+// E'lon to'ldirilayotganda asosiy panel o'rnida turadi: adashib boshqa tugma bosilib, e'lon yo'qolmasin
+const cancelPanel = () => new Keyboard().text(CANCEL).resized().persistent();
 
 function newDraft(): Draft {
   return { step: "photos", editing: false, photos: [], productId: randomUUID() };
@@ -198,8 +207,8 @@ async function ask(ctx: MyContext, d: Draft) {
   switch (d.step) {
     case "photos":
       return ctx.reply(
-        `📸 Telefon rasmlarini yuboring (1–${MAX_PHOTOS} ta, albom qilib yuborsa ham bo'ladi).\nBekor qilish: /bekor`,
-        { reply_markup: { remove_keyboard: true } },
+        `📸 Telefon rasmlarini yuboring (1–${MAX_PHOTOS} ta, albom qilib yuborsa ham bo'ladi).`,
+        { reply_markup: cancelPanel() },
       );
     case "name":
       return ctx.reply("✍️ Telefon nomini yozing.\nMasalan: <i>iPhone 15 Pro Max</i>", { parse_mode: "HTML" });
@@ -611,15 +620,15 @@ function helpFor(a: Actor) {
     "📋 <b>Ro'yxat</b> yoki /royxat: narx va tavsifni o'zgartirish, sotildi deb belgilash yoki o'chirish",
     "⚙️ <b>Boshqaruv</b>: kanalga e'lon va xaridorlar yozadigan username",
     "🔎 Telefon nomini yozsangiz, qidirib beraman",
-    "/bekor: joriy ishni bekor qilish",
+    "🛍 <b>Mini App</b>: xaridorlar ko'radigan ro'yxat va Admin bo'limi",
+    "❌ <b>Bekor qilish</b> yoki /bekor: joriy ishni bekor qilish",
   ].join("\n");
 }
 
 async function sendStart(ctx: MyContext) {
   const a = ctx.actor;
   if (a.kind === "buyer") {
-    const kb = miniAppHttps ? new InlineKeyboard().webApp("🛍 Telefonlarni ochish", miniAppHttps) : undefined;
-    return ctx.reply(helpFor(a), { reply_markup: kb });
+    return ctx.reply(helpFor(a), { reply_markup: menuFor(a) });
   }
   return ctx.reply(helpFor(a), { parse_mode: "HTML", reply_markup: menuFor(a) });
 }
@@ -632,7 +641,9 @@ bot.command("help", sendStart);
 bot.use(async (ctx, next) => {
   const text = ctx.message?.text;
   // Rasm ham yangi ish boshlanganini bildiradi: keyin yozilgan telefon nomi username deb olinmasin
-  if (ctx.message?.photo || (text && (text.startsWith("/") || MENU_LABELS.has(text)))) prompts.delete(ctx.from!.id);
+  // Bekor qilish so'rovni o'zi o'chiradi (nima bekor bo'lganini bilishi kerak)
+  const cancel = !!text && /^\/(bekor|cancel)\b/.test(text);
+  if (ctx.message?.photo || (text && !cancel && (text.startsWith("/") || MENU_LABELS.has(text)))) prompts.delete(ctx.from!.id);
   await next();
 });
 
@@ -664,19 +675,34 @@ async function startDraft(ctx: MyContext) {
 }
 
 bot.command("yangi", startDraft);
-bot.hears("➕ Yangi telefon", startDraft);
+bot.hears(MENU.add, startDraft);
 bot.command("royxat", (ctx) => showList(ctx, ctx.match.trim() || undefined));
-bot.hears("📋 Ro'yxat", (ctx) => showList(ctx));
-bot.command(["bekor", "cancel"], async (ctx) => {
+bot.hears(MENU.list, (ctx) => showList(ctx));
+bot.hears(MENU.help, sendStart);
+bot.hears(MENU.app, async (ctx) => {
+  if (!miniAppHttps) return;
+  await ctx.reply("Mini App'ni ochish uchun bosing:", { reply_markup: new InlineKeyboard().webApp("🛍 Ochish", miniAppHttps) });
+});
+
+async function cancelWork(ctx: MyContext) {
   const d = drafts.get(ctx.from!.id);
   if (d?.photoTimer) clearTimeout(d.photoTimer);
   const had = !!d || !!getPrompt(ctx.from!.id);
   drafts.delete(ctx.from!.id);
   prompts.delete(ctx.from!.id);
   await ctx.reply(had ? "Bekor qilindi." : "Bekor qiladigan ish yo'q.", { reply_markup: menuFor(ctx.actor) });
+}
+bot.command(["bekor", "cancel"], cancelWork);
+bot.hears(CANCEL, cancelWork);
+// Narx, tavsif yoki username so'ralganda xabar ostidagi tugma
+bot.callbackQuery("pr:cancel", async (ctx) => {
+  await ctx.answerCallbackQuery();
+  const had = !!getPrompt(ctx.from.id);
+  prompts.delete(ctx.from.id);
+  await ctx.editMessageText(had ? "Bekor qilindi." : "Bu so'rov allaqachon yopilgan.").catch(() => {});
 });
 
-bot.hears("⚙️ Boshqaruv", (ctx) => (ctx.actor.kind === "super" ? showAdminPanel(ctx) : undefined));
+bot.hears(MENU.admin, (ctx) => (ctx.actor.kind === "super" ? showAdminPanel(ctx) : undefined));
 
 // ----- Sotuvchi tugmalari -----
 
@@ -692,8 +718,9 @@ bot.callbackQuery("ad:un", async (ctx) => {
   if (ctx.actor.kind !== "super") return ctx.answerCallbackQuery({ text: "Ruxsat yo'q" });
   await ctx.answerCallbackQuery();
   setPrompt(ctx.from.id, { kind: "contactUsername" });
-  await ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).\nBekor qilish: /bekor", {
+  await ctx.reply("✏️ Xaridorlar yozadigan Telegram username'ni yuboring (masalan <i>@mobil_olam</i>).", {
     parse_mode: "HTML",
+    reply_markup: new InlineKeyboard().text(CANCEL, "pr:cancel"),
   });
 });
 
@@ -722,9 +749,10 @@ bot.on("message:photo", async (ctx) => {
   if (!d) {
     d = newDraft();
     drafts.set(uid, d);
+    await ctx.reply("➕ Yangi telefon boshlandi.", { reply_markup: cancelPanel() });
   }
   if (d.step !== "photos") {
-    return ctx.reply("Hozir rasm emas, boshqa ma'lumot kutilyapti. Qaytadan boshlash: /bekor, so'ng rasm yuboring.");
+    return ctx.reply("Hozir rasm emas, boshqa ma'lumot kutilyapti. Qaytadan boshlash uchun «Bekor qilish»ni bosing, so'ng rasm yuboring.");
   }
   if (d.photos.length >= MAX_PHOTOS) return;
   d.photos.push(fileId);
@@ -928,8 +956,8 @@ bot.callbackQuery(/^ed:(price|desc|clear):(.+)$/, async (ctx) => {
   if (ctx.match[1] === "price") {
     setPrompt(ctx.from.id, { kind: "productPrice", productId: p.id });
     return ctx.reply(
-      `💰 <b>${escapeHtml(p.name)}</b>, hozirgi narxi: ${formatPrice(p.price)} so'm.\nYangi narxni yozing (masalan <i>12,5 mln</i>).\nBekor qilish: /bekor`,
-      { parse_mode: "HTML" },
+      `💰 <b>${escapeHtml(p.name)}</b>, hozirgi narxi: ${formatPrice(p.price)} so'm.\nYangi narxni yozing (masalan <i>12,5 mln</i>).`,
+      { parse_mode: "HTML", reply_markup: new InlineKeyboard().text(CANCEL, "pr:cancel") },
     );
   }
   if (ctx.match[1] === "clear") {
@@ -938,9 +966,11 @@ bot.callbackQuery(/^ed:(price|desc|clear):(.+)$/, async (ctx) => {
     return updateProduct(ctx, p.id, { description: "" });
   }
   setPrompt(ctx.from.id, { kind: "productDescription", productId: p.id });
-  const kb = p.description ? new InlineKeyboard().text("🧹 Tavsifni olib tashlash", `ed:clear:${p.id}`) : undefined;
+  const kb = new InlineKeyboard();
+  if (p.description) kb.text("🧹 Tavsifni olib tashlash", `ed:clear:${p.id}`).row();
+  kb.text(CANCEL, "pr:cancel");
   if (p.description) await ctx.reply(`📝 Hozirgi tavsif:\n\n${p.description}`);
-  return ctx.reply("Yangi tavsifni to'liq yozing.\nBekor qilish: /bekor", { reply_markup: kb });
+  return ctx.reply("Yangi tavsifni to'liq yozing.", { reply_markup: kb });
 });
 
 bot.callbackQuery(/^(sold|back):(.+)$/, async (ctx) => {
@@ -1035,7 +1065,7 @@ async function resumeInterrupted({ uid, draft, interrupted }: Restored) {
     const product = draft.productId ? await db.product.findUnique({ where: { id: draft.productId } }) : null;
     if (product && (product.telegramMessageIds.length || !(await channelAllowed()))) {
       drafts.delete(uid);
-      await bot.api.sendMessage(uid, `✅ <b>${name}</b> Mini App'ga qo'shilgan.`, { parse_mode: "HTML" });
+      await bot.api.sendMessage(uid, `✅ <b>${name}</b> Mini App'ga qo'shilgan.`, { parse_mode: "HTML", reply_markup: menuFor(actorFor(uid)) });
     } else {
       const text = product
         ? `⚠️ Bot qayta ishga tushdi. <b>${name}</b> Mini App'ga qo'shilgan, lekin kanal e'loni yakunlanmay qolgan bo'lishi mumkin. Avval kanalni tekshiring: e'lon chiqmagan bo'lsa, joylang.`

@@ -70,13 +70,17 @@ Mini App uchun domen/subdomen va **https** (Nginx + Let's Encrypt) kerak, Telegr
 
 ## 4. Botdan foydalanish
 
+Tugmalar xabar yozish maydoni ostidagi panelda turadi. E'lon to'ldirilayotganda panelda faqat «❌ Bekor qilish» qoladi, tugagach asosiy panel qaytadi. Panel ko'rinmasa, `/start` yuboring.
+
 | Tugma / buyruq | Kimga | Nima qiladi |
 | --- | --- | --- |
 | ➕ Yangi telefon, `/yangi` | superadmin | Rasm → nom → brend → narx → xotira → rang → holat → tavsif → bo'lib to'lash → ko'rib chiqish → **E'lon qilish** |
 | 📋 Ro'yxat, `/royxat` | superadmin | Oxirgi 20 ta telefon: **Narxini o'zgartirish**, **Tavsifini o'zgartirish**, **Bo'lib to'lashni yoqish/o'chirish**, **Sotildi**, **Yana sotuvda**, **O'chirish** (kanal e'loni ham yangilanadi) |
 | ⚙️ Boshqaruv | superadmin | Kanalga e'lon tugmasi, aloqa username'i |
-| 🛍 Mini App | hamma | Mini App'ni ochadi |
+| 🛍 Mini App | superadmin | Mini App'ni (Admin bo'limi bilan) ochadigan tugma yuboradi |
+| 🛍 Telefonlarni ko'rish | xaridor | Mini App'ni ochadi |
+| ℹ️ Yordam, `/help` | superadmin | Qisqa yo'riqnoma |
 | Telefon nomini yozish | superadmin | Shu nom bo'yicha qidiradi |
-| `/bekor` | superadmin | Joriy ishni bekor qiladi |
+| ❌ Bekor qilish, `/bekor` | superadmin | Joriy ishni bekor qiladi |
 
 Rasmlar 1–10 ta, albom qilib yuborsa ham bo'ladi (oddiy rasm qilib, fayl emas). Narx: `12 500 000`, `12500000`, `12,5 mln` yoki `850 ming`. Albomli e'longa Telegram tugma qo'yishga ruxsat bermaydi, shuning uchun havolalar matnda bo'ladi.
