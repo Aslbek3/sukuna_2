@@ -21,7 +21,7 @@ const manrope = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Phone Bazaar", template: "%s — Phone Bazaar" },
-  description: "Telefonlar bozori: do'konlar, narxlar va sotuvchiga tezkor yozish.",
+  description: "Telefonlar bozori: telefonlar, narxlar va sotuvchiga tezkor yozish.",
   robots: { index: false, follow: false },
 };
 

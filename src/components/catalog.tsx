@@ -10,8 +10,8 @@ function one(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-// Qidiruv + brend/holat/tartib filtrlari + telefonlar to'ri. shopId berilsa, faqat shu do'kon.
-export function Catalog({ basePath, searchParams, shopId }: { basePath: string; searchParams: SearchParams; shopId?: string }) {
+// Qidiruv + brend/holat/tartib filtrlari + telefonlar to'ri. 
+export function Catalog({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
   return (
     <>
       <div className="mt-4">
@@ -20,22 +20,21 @@ export function Catalog({ basePath, searchParams, shopId }: { basePath: string; 
         </Suspense>
       </div>
       <Suspense fallback={<Skeleton />}>
-        <Results basePath={basePath} searchParams={searchParams} shopId={shopId} />
+        <Results basePath={basePath} searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Results({ basePath, searchParams, shopId }: { basePath: string; searchParams: SearchParams; shopId?: string }) {
+async function Results({ basePath, searchParams }: { basePath: string; searchParams: SearchParams }) {
   const sp = await searchParams;
   const filters: ProductFilters = {
     q: one(sp.q)?.trim() || undefined,
     brand: one(sp.brand) || undefined,
     sort: (["new", "cheap", "expensive"] as const).find((s) => s === one(sp.sort)),
     condition: (["NEW", "USED"] as const).find((c) => c === one(sp.condition)),
-    shopId,
   };
-  const [products, brands] = await Promise.all([getProducts(filters), getBrands(shopId)]);
+  const [products, brands] = await Promise.all([getProducts(filters), getBrands()]);
 
   const href = (patch: Partial<Record<"q" | "brand" | "sort" | "condition", string | undefined>>) => {
     const next = new URLSearchParams();
@@ -81,7 +80,7 @@ async function Results({ basePath, searchParams, shopId }: { basePath: string; s
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">
           {products.map((p) => (
-            <ProductCard key={p.id} product={p} showShop={!shopId} />
+            <ProductCard key={p.id} product={p} />
           ))}
         </div>
       )}
