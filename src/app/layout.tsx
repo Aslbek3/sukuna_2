@@ -47,7 +47,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Suspense>
           <TgInit />
         </Suspense>
-        <div className="mx-auto min-h-dvh max-w-md bg-paper pb-24">{children}</div>
+        {/* Telefonda bitta ustun; planshet va kompyuterda kengayadi. env(): iPhone yonboshlaganda kamera kesigi matnni yopmasin */}
+        <div className="mx-auto min-h-dvh max-w-6xl bg-paper pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">{children}</div>
         <Suspense>
           <TabBar />
         </Suspense>

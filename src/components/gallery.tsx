@@ -8,7 +8,7 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
   return (
     <div>
       <div className="media-bg aspect-square overflow-hidden rounded-[2rem]">
-        <ProductImage src={images[active]} alt={name} sizes="(max-width: 448px) 100vw, 448px" eager className="h-full w-full p-6" />
+        <ProductImage src={images[active]} alt={name} sizes="(max-width: 767px) 100vw, 544px" eager className="h-full w-full p-6" />
       </div>
       {images.length > 1 && (
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">

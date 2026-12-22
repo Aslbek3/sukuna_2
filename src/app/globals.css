@@ -71,12 +71,30 @@ body {
   box-shadow: var(--btn-shadow);
 }
 
-/* Gorizontal ro'yxatlarda aylantirish chizig'i ko'rinmasin */
+/* Gorizontal ro'yxatlar: barmoq bilan suriladigan ekranda aylantirish chizig'i ko'rinmaydi.
+   Sichqonchada (Windows) ingichka chiziq qoladi, aks holda ro'yxat oxiriga o'tib bo'lmaydi */
 .no-scrollbar {
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-soft) transparent;
 }
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+@media (pointer: coarse) {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Sichqoncha bilan ishlaganda bosiladigan joylar bilinib tursin */
+button {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover,
+  button:hover {
+    opacity: 0.85;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
