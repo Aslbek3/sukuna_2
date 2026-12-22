@@ -29,7 +29,7 @@ npm run dev
 
 ## Telegram bot
 
-`npm run bot`. Sozlash, rollar va VPS'da ishga tushirish: [BOT.md](BOT.md).
+`npm run bot`. Sozlash va rollar: [BOT.md](BOT.md). Serverga qo'yish: [DEPLOY.md](DEPLOY.md).
 
 ## Eslatmalar
 
