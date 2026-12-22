@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: sinflari tizimga emas, saytdagi mavzu tanloviga (data-theme) qaraydi */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* Oq ko'rinish: yumshoq binafsha. Qora ko'rinish: qora fon va neon yashil. */
 :root {
   --paper: #f4f3fa;
