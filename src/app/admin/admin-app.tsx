@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { formatPrice } from "@/lib/format";
-import { deletePhone, loadAdmin, setChannel, setHidden, setSold, setContact, type AdminData } from "./actions";
+import { deletePhone, loadAdmin, setChannel, setHidden, setSold, setContact, setInstallments, type AdminData } from "./actions";
+import { InstallmentEditor } from "./installment-editor";
 
 type Tab = "stats" | "phones" | "settings";
 const tabs: [Tab, string][] = [
@@ -114,6 +115,11 @@ export function AdminApp() {
       {tab === "settings" && (
         <section className="mt-4">
           <ContactEditor key={data.contact} initial={data.contact} onSave={(u) => run(() => setContact(initData, u))} />
+          <InstallmentEditor
+            key={JSON.stringify(data.installments)}
+            initial={data.installments}
+            onSave={(terms) => run(() => setInstallments(initData, terms))}
+          />
           <p className="mt-6 text-sm">
             Kanalga e&apos;lon (hamma uchun): <b>{data.channelOn ? "yoqilgan" : "o'chirilgan"}</b>
           </p>

@@ -21,6 +21,10 @@ Sotuvchilar va do'konlar yo'q: hamma telefonni bitta superadmin sotadi. Xaridor 
 
 Superadmin huquqi faqat `TELEGRAM_ADMIN_IDS` dan olinadi: ID ro'yxatdan olib tashlanib, bot va Mini App qayta ishga tushirilsa, huquq ham yo'qoladi.
 
+## Bo'lib to'lash hisoblagichi
+
+Mini App → Admin → Sozlamalar → «Bo'lib to'lash hisoblagichi»: har muddat (oy) uchun ustama foizini kiriting. Hisoblagich sotuvdagi har telefon sahifasida chiqadi va faqat hisoblaydi, to'lov qabul qilmaydi. Muddat kiritilmagan bo'lsa, ko'rinmaydi.
+
 ## Kanalga e'lon: yoqish va o'chirish
 
 Kanalga e'lon: ⚙️ Boshqaruv → «Kanalga e'lonni yoqish/o'chirish». O'chiq bo'lsa, telefon baribir Mini App'ga qo'shiladi, faqat kanalga e'lon qilinmaydi. Avval tushgan e'lonlar «Sotildi» va «O'chirish» da baribir yangilanadi.
