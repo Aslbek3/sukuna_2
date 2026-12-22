@@ -6,12 +6,14 @@ import { verifyAdmin } from "@/lib/admin-auth";
 import { CONTACT_KEY, getContactUsername } from "@/lib/contact";
 import { checkTerms, getInstallmentTerms, INSTALLMENTS_KEY, type InstallmentTerm } from "@/lib/installments";
 import { deleteChannelPosts, markChannelPost } from "@/lib/channel";
+import { getSalesStats, recordSale, type SalesStats } from "@/lib/sales";
 
 // Har amal initData'ni qaytadan tekshiradi: kalit yo'q yoki admin emas bo'lsa hech narsa bajarilmaydi.
 const CHANNEL_KEY = "channelPosting";
 
 export type AdminData = {
   stats: { active: number; sold: number; hidden: number };
+  sales: SalesStats;
   channelOn: boolean;
   contact: string;
   installments: InstallmentTerm[];
@@ -25,7 +27,7 @@ export async function checkAdmin(initData: string) {
 export async function loadAdmin(initData: string, q: string): Promise<AdminData | null> {
   if (!verifyAdmin(initData)) return null;
   const term = q.trim().slice(0, 60);
-  const [counts, phones, channel, contact, installments] = await Promise.all([
+  const [counts, phones, channel, contact, installments, sales] = await Promise.all([
     db.product.findMany({ select: { stock: true, active: true } }),
     db.product.findMany({
       where: term
@@ -38,6 +40,7 @@ export async function loadAdmin(initData: string, q: string): Promise<AdminData 
     db.setting.findUnique({ where: { key: CHANNEL_KEY } }),
     getContactUsername(db),
     getInstallmentTerms(db),
+    getSalesStats(db),
   ]);
   return {
     stats: {
@@ -45,6 +48,7 @@ export async function loadAdmin(initData: string, q: string): Promise<AdminData 
       sold: counts.filter((p) => p.active && p.stock === 0).length,
       hidden: counts.filter((p) => !p.active).length,
     },
+    sales,
     channelOn: channel?.value !== "off",
     contact: contact ?? "",
     installments,
@@ -56,10 +60,14 @@ const refresh = () => revalidateTag("products", { expire: 0 });
 
 export async function setSold(initData: string, id: string, sold: boolean) {
   if (!verifyAdmin(initData)) return false;
-  const p = await db.product.update({
-    where: { id },
-    data: { stock: sold ? 0 : 1 },
-    include: { seller: { select: { username: true } } },
+  const p = await db.$transaction(async (tx) => {
+    const updated = await tx.product.update({
+      where: { id },
+      data: { stock: sold ? 0 : 1 },
+      include: { seller: { select: { username: true } } },
+    });
+    await recordSale(tx, updated, sold);
+    return updated;
   });
   await markChannelPost(p, sold);
   refresh();

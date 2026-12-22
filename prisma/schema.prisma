@@ -90,6 +90,17 @@ model Product {
   @@index([active, createdAt])
 }
 
+// Sotuvlar tarixi (statistika uchun). Telefon o'chirilsa ham qoladi, shuning uchun Product'ga bog'lanmagan;
+// "Yana sotuvda" bosilsa, sotuv bekor bo'lib, qatori o'chadi
+model Sale {
+  productId String   @id
+  name      String
+  brand     String
+  soldAt    DateTime @default(now())
+
+  @@index([soldAt])
+}
+
 // Admin yuklagan rasmlar bazada saqlanadi (/api/images/[id] orqali beriladi)
 model Image {
   id        String   @id @default(cuid())

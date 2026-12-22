@@ -11,6 +11,7 @@ import { formatPrice, conditionLabels } from "../src/lib/format";
 import { buildCaption, channelButtons, escapeHtml, miniAppLink, type AdFields } from "../src/lib/channel-post";
 import { getContactUsername, CONTACT_KEY } from "../src/lib/contact";
 import { getInstallmentTerms } from "../src/lib/installments";
+import { recordSale } from "../src/lib/sales";
 import { guessBrand, imageIdFromUrl, parsePrice, parseUsername } from "./text";
 
 // ---------- Sozlamalar (.env) ----------
@@ -915,10 +916,14 @@ bot.callbackQuery(/^(sold|back):(.+)$/, async (ctx) => {
   const sold = ctx.match[1] === "sold";
   const existing = await loadProduct(ctx, ctx.match[2]);
   if (!existing) return ctx.answerCallbackQuery({ text: "Topilmadi yoki ruxsat yo'q" });
-  const p = await db.product.update({
-    where: { id: existing.id },
-    data: { stock: sold ? 0 : Math.max(1, existing.stock) },
-    include: { seller: true },
+  const p = await db.$transaction(async (tx) => {
+    const updated = await tx.product.update({
+      where: { id: existing.id },
+      data: { stock: sold ? 0 : Math.max(1, existing.stock) },
+      include: { seller: true },
+    });
+    await recordSale(tx, updated, sold);
+    return updated;
   });
   await ctx.answerCallbackQuery({ text: sold ? "Sotildi deb belgilandi" : "Yana sotuvda" });
   await refreshApp();
