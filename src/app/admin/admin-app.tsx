@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore, useTransition }
 import { formatPrice } from "@/lib/format";
 import { deletePhone, loadAdmin, setChannel, setHidden, setSold, setContact, setInstallment, setInstallments, type AdminData } from "./actions";
 import { InstallmentEditor } from "./installment-editor";
+import { TopModels } from "./top-models";
 
 type Tab = "stats" | "phones" | "settings";
 const tabs: [Tab, string][] = [
@@ -73,6 +74,7 @@ export function AdminApp() {
             <Stat label="Sotilgan" value={data.stats.sold} />
             <Stat label="Yashirin" value={data.stats.hidden} />
           </div>
+          <TopModels sales={data.sales} />
         </section>
       )}
 
