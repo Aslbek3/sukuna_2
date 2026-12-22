@@ -76,9 +76,9 @@ export async function setSold(initData: string, id: string, sold: boolean) {
   const p = await db.product.update({
     where: { id },
     data: { stock: sold ? 0 : 1 },
-    include: { seller: { select: { name: true } } },
+    include: { seller: { select: { name: true, username: true } } },
   });
-  await markChannelPost(p, p.seller.name, sold);
+  await markChannelPost(p, sold);
   refresh();
   return true;
 }

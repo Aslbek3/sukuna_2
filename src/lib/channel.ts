@@ -1,12 +1,11 @@
 import "server-only";
-import { conditionLabels, formatPrice } from "./format";
+import { buildCaption, channelButtons, miniAppLink, type AdFields } from "./channel-post";
 
 // Admin paneldan sotildi/o'chirildi qilinganda kanal e'lonini yangilash (bot bilan bir xil ko'rinish). Xatolar yutiladi.
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-async function tg(method: string, body: Record<string, unknown>) {
+async function tg<T = unknown>(method: string, body: Record<string, unknown>): Promise<T | null> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  if (!token) return false;
+  if (!token) return null;
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
@@ -14,42 +13,39 @@ async function tg(method: string, body: Record<string, unknown>) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10_000),
     });
-    return res.ok;
+    return res.ok ? ((await res.json()) as { result: T }).result : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-type PostProduct = {
-  name: string;
-  price: number;
-  storage: string | null;
-  color: string | null;
-  condition: "NEW" | "USED";
+// Bot username'i: e'londagi Mini App havolasi uchun (bot ham uni getMe'dan oladi)
+let botUsername = "";
+async function getBotUsername() {
+  if (!botUsername) {
+    const me = await tg<{ username?: string }>("getMe", {});
+    botUsername = me?.username ?? "";
+  }
+  return botUsername || (process.env.NEXT_PUBLIC_BOT_USERNAME?.trim() ?? "");
+}
+
+type PostProduct = AdFields & {
+  slug: string;
   telegramMessageIds: number[];
+  seller: { name: string | null; username: string | null };
 };
 
-export async function markChannelPost(p: PostProduct, sellerName: string | null, sold: boolean) {
+export async function markChannelPost(p: PostProduct, sold: boolean) {
   const channel = process.env.TELEGRAM_CHANNEL_ID?.trim();
   const first = p.telegramMessageIds[0];
   if (!channel || !first) return;
-  const specs = [p.storage && `💾 ${esc(p.storage)}`, p.color && `🎨 ${esc(p.color)}`, `✨ ${conditionLabels[p.condition]}`]
-    .filter(Boolean)
-    .join("  ·  ");
-  const caption = [
-    ...(sold ? ["❌ <b>SOTILDI</b>", ""] : []),
-    `📱 <b>${esc(p.name)}</b>`,
-    specs,
-    `💰 <b>${formatPrice(p.price)} so'm</b>`,
-    ...(sellerName ? [`👤 Sotuvchi: <b>${esc(sellerName)}</b>`] : []),
-  ].join("\n");
-  // Tugmalar o'chadi (albomda tugma yo'q edi), matn yangilanadi
+  const appUrl = miniAppLink(await getBotUsername(), process.env.MINIAPP_SHORT_NAME?.trim() ?? "", `p_${p.slug}`);
   await tg("editMessageCaption", {
     chat_id: channel,
     message_id: first,
-    caption,
+    caption: buildCaption(p, { sellerName: p.seller.name, sellerUsername: p.seller.username, appUrl, sold }),
     parse_mode: "HTML",
-    reply_markup: { inline_keyboard: [] },
+    reply_markup: p.telegramMessageIds.length === 1 ? channelButtons(appUrl, p.seller.username, sold) : undefined,
   });
 }
 
