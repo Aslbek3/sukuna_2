@@ -3,34 +3,43 @@
 /* dark: sinflari tizimga emas, saytdagi mavzu tanloviga (data-theme) qaraydi */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Oq ko'rinish: yumshoq binafsha. Qora ko'rinish: qora fon va neon yashil. */
+/* Oq ko'rinish: yumshoq binafsha. Qora ko'rinish: qora fon va neon yashil.
+   --porcelain yarim shaffof (shisha): orqasidan --scene ranglari ko'rinadi. --paper shaffof emas, matn rangi sifatida ham ishlatiladi */
 :root {
-  --paper: #f4f3fa;
+  --paper: #f3f0fd;
   --ink: #1b1b2f;
-  --ink-soft: #77759a;
-  --porcelain: #ffffff;
-  --line: #e4e1f5;
-  --accent: #6c4cf5;
+  --ink-soft: #524f78;
+  --porcelain: rgb(255 255 255 / 0.55);
+  --bar: rgb(255 255 255 / 0.82);
+  --line: rgb(70 50 150 / 0.14);
+  --accent: #5233e0;
   --on-accent: #ffffff;
-  --media: linear-gradient(160deg, #ece8ff, #f8e9f3);
-  --card-edge: 0 0 0 transparent;
-  --card-shadow: 0 4px 16px rgba(27, 27, 47, 0.08);
-  --btn-shadow: 0 8px 20px rgba(108, 76, 245, 0.3);
+  --media: linear-gradient(160deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12));
+  --card-edge: inset 0 0 0 1px rgb(255 255 255 / 0.75);
+  --card-shadow: 0 8px 24px rgb(60 40 140 / 0.1);
+  --btn-shadow: 0 8px 20px rgb(82 51 224 / 0.3);
+  --scene:
+    radial-gradient(75% 42% at 8% 4%, #d8ccff, transparent), radial-gradient(70% 40% at 100% 26%, #ffd0e4, transparent),
+    radial-gradient(80% 42% at 0% 62%, #cbe2ff, transparent), radial-gradient(80% 45% at 100% 98%, #dacdff, transparent);
   color-scheme: light;
 }
 
 html[data-theme="dark"] {
-  --paper: #0b0b0f;
+  --paper: #0b0b12;
   --ink: #f2f2f5;
-  --ink-soft: #8b8b97;
-  --porcelain: #14141a;
-  --line: #26262f;
+  --ink-soft: #bdbdcc;
+  --porcelain: rgb(255 255 255 / 0.075);
+  --bar: rgb(24 24 34 / 0.86);
+  --line: rgb(255 255 255 / 0.12);
   --accent: #c6ff3d;
   --on-accent: #0b0b0f;
-  --media: radial-gradient(circle at 50% 55%, #2a2a36, #14141a 70%);
-  --card-edge: 0 0 0 1px #23232c;
-  --card-shadow: 0 0 0 transparent;
-  --btn-shadow: 0 0 28px rgba(198, 255, 61, 0.3);
+  --media: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02));
+  --card-edge: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+  --card-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  --btn-shadow: 0 0 28px rgb(198 255 61 / 0.3);
+  --scene:
+    radial-gradient(75% 42% at 5% 2%, #35228a, transparent), radial-gradient(70% 38% at 105% 30%, #0d473d, transparent),
+    radial-gradient(80% 40% at -5% 66%, #4a1a5e, transparent), radial-gradient(80% 42% at 100% 100%, #283f0d, transparent);
   color-scheme: dark;
 }
 
@@ -40,6 +49,7 @@ html[data-theme="dark"] {
   --color-ink-soft: var(--ink-soft);
   --color-porcelain: var(--porcelain);
   --color-line: var(--line);
+  --color-bar: var(--bar);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
 
@@ -52,6 +62,26 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Orqadagi rangli nurlar: ekranga qotirilgan alohida qatlam, ro'yxat aylanganda qayta chizilmaydi */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--scene);
+  will-change: transform;
+}
+
+/* Pastki menyu: orqasidagi yozuvlar aralashib ketmasligi uchun kamroq shaffof.
+   Xiralashtirish (blur) faqat shu yerda: har kartada bo'lsa, arzon telefonlarda ro'yxat sekin aylanadi */
+.glass-bar {
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
 }
 
 :focus-visible {
