@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { expectEntry, isEntry, markEntry } from "@/lib/back";
 import { applyTheme, currentTheme, hasSavedTheme } from "@/lib/theme";
 
 type TgWebApp = {
@@ -34,8 +35,6 @@ const ALLOW_BROWSER = process.env.NODE_ENV !== "production" || process.env.NEXT_
 const BOT = process.env.NEXT_PUBLIC_BOT_USERNAME;
 
 // Kanal tugmasidan kelgan havola: startapp=p_<slug> (telefon)
-const ENTRY_KEY = "tg-entry";
-
 function startPath(param?: string) {
   if (!param) return null;
   if (/^p_[a-z0-9-]+$/.test(param)) return `/phones/${param.slice(2)}`;
@@ -52,6 +51,9 @@ export function TgInit() {
     () => false,
   );
 
+  // Pastdagi effektdan oldin turishi shart: u yerda expectEntry() keyingi sahifani belgilashni so'raydi
+  useEffect(() => markEntry(), [pathname]);
+
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (!tg || !inTelegram()) return;
@@ -64,7 +66,7 @@ export function TgInit() {
       const target = startPath(tg.initDataUnsafe?.start_param);
       if (target) {
         // Kanaldan kelgan havola: "Orqaga" bosh sahifaga olib borishi uchun kirish sahifasini eslab qolamiz
-        sessionStorage.setItem(ENTRY_KEY, target);
+        expectEntry();
         router.replace(target);
       }
     }
@@ -77,10 +79,8 @@ export function TgInit() {
     const root = pathname === "/";
     const go = () => {
       // Havoladan to'g'ridan-to'g'ri ochilgan sahifada orqaga qaytadigan tarix yo'q: bosh sahifaga o'tamiz
-      if (sessionStorage.getItem(ENTRY_KEY) === pathname) {
-        sessionStorage.removeItem(ENTRY_KEY);
-        router.replace("/");
-      } else router.back();
+      if (isEntry()) router.replace("/");
+      else router.back();
     };
     if (root) back.hide();
     else {
