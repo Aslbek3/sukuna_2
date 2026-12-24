@@ -247,7 +247,12 @@ test("pastki panel: admin hamma tugmani, e'lon paytida faqat bekor qilishni, xar
     tg.push(tg.text(uid, text));
     return tg.waitFor(uid, expect, at);
   };
-  const menu = [["➕ Yangi telefon", "📋 Ro'yxat"], ["⚙️ Boshqaruv", "ℹ️ Yordam"], ["🛍 Mini App"]];
+  const menu = [
+    ["➕ Yangi telefon", "📋 Ro'yxat"],
+    ["⚙️ Boshqaruv", "ℹ️ Yordam"],
+    ["📣 Kanalga e'lon", "✉️ Aloqa"],
+    ["🛍 Mini App"],
+  ];
   assert.deepEqual(panel(await send(ADMIN, "/start", /Salom/)), menu);
   assert.deepEqual(panel(await send(ADMIN, "ℹ️ Yordam", /Salom/)), menu);
   assert.match(JSON.stringify((await send(ADMIN, "🛍 Mini App", /ochish uchun/)).body.reply_markup), /inline_keyboard.*web_app/);
@@ -255,7 +260,7 @@ test("pastki panel: admin hamma tugmani, e'lon paytida faqat bekor qilishni, xar
   assert.deepEqual(panel(await send(ADMIN, "❌ Bekor qilish", /^Bekor qilindi/)), menu);
   assert.equal(await db.botDraft.count(), 0);
   await send(ADMIN, "⚙️ Boshqaruv", /Boshqaruv/);
-  assert.deepEqual(panel(await send(BUYER, "/start", /Salom/)), [["🛍 Telefonlarni ko'rish"]]);
+  assert.match(JSON.stringify((await send(BUYER, "/start", /Salom/)).body.reply_markup), /inline_keyboard.*web_app/);
 });
 
 test("narx so'ralganda bekor qilingach, yozilgan matn narx deb olinmaydi", async () => {
