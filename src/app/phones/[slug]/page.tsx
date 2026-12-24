@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getInstallments, getProductBySlug, getRelatedProducts } from "@/lib/products";
 import { conditionLabels } from "@/lib/format";
 import { sellerChatUrl } from "@/lib/telegram";
+import { BackButton } from "@/components/back-button";
 import { Gallery } from "@/components/gallery";
 import { Price } from "@/components/price";
 import { ProductCard } from "@/components/product-card";
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <main className="px-4 pt-4">
+      <BackButton />
       <Suspense fallback={<div className="aspect-square animate-pulse rounded-xl bg-porcelain md:w-1/2" />}>
         <ProductDetails params={params} />
       </Suspense>
